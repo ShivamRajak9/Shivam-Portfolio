@@ -732,3 +732,64 @@ a.contact-card:hover i {
   width: 60px;
   transition: none;
 }
+
+/* ================= Mobile menu button =================
+   Closed: round white burger at top-left.
+   Open: moves into the sidebar's top-right corner as a blue X,
+   and the page behind dims. */
+@media (max-width: 768px) {
+  .colorlib-nav-toggle,
+  .colorlib-nav-toggle.active {
+    left: 14px;
+    top: 14px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.45s ease, background 0.3s, box-shadow 0.3s;
+  }
+  .colorlib-nav-toggle i,
+  .colorlib-nav-toggle i::before,
+  .colorlib-nav-toggle i::after {
+    width: 20px;
+    background: var(--ink);
+  }
+  .colorlib-nav-toggle i::before { top: -6px; }
+  .colorlib-nav-toggle i::after { bottom: -6px; }
+  .colorlib-nav-toggle:hover i::before { top: -6px; }
+  .colorlib-nav-toggle:hover i::after { bottom: -6px; }
+
+  body.offcanvas .colorlib-nav-toggle {
+    /* sidebar is 300px wide: 300 - 46 (button) - 14 (gap) - 14 (left) */
+    top: 14px;
+    transform: translateX(226px);
+    background: var(--accent);
+    box-shadow: 0 6px 18px rgba(44, 152, 240, 0.4);
+  }
+  .colorlib-nav-toggle.active i {
+    background: transparent;
+  }
+  .colorlib-nav-toggle.active i::before,
+  .colorlib-nav-toggle.active i::after {
+    top: 0;
+    bottom: auto;
+    background: #fff;
+  }
+  .colorlib-nav-toggle.active i::before { transform: rotate(45deg); }
+  .colorlib-nav-toggle.active i::after { transform: rotate(-45deg); }
+
+  #colorlib-main {
+    transition: transform 0.5s, filter 0.4s;
+  }
+  body.offcanvas #colorlib-main {
+    filter: brightness(0.55);
+  }
+  body.offcanvas #colorlib-aside {
+    box-shadow: 6px 0 24px rgba(0, 0, 0, 0.18);
+  }
+}
