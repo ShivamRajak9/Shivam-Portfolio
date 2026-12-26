@@ -670,3 +670,44 @@ a.contact-card:hover i {
     width: 480px;
   }
 }
+
+/* ================= Service icons: one-piece hexagon =================
+   The theme builds each hexagon from a box plus two border triangles,
+   which leaves thin seams at some sub-pixel positions. Draw it as a
+   single shape instead. */
+.services .icon {
+  top: -50px;
+  height: 110px;
+  clip-path: polygon(50% 0, 100% 27.27%, 100% 72.73%, 50% 100%, 0 72.73%, 0 27.27%);
+  -webkit-clip-path: polygon(50% 0, 100% 27.27%, 100% 72.73%, 50% 100%, 0 72.73%, 0 27.27%);
+}
+.services .icon:before,
+.services .icon:after {
+  display: none;
+}
+
+/* ================= Gaps ================= */
+/* Theme adds 10em below the hero */
+#colorlib-hero {
+  margin-bottom: 0;
+}
+.services {
+  margin-bottom: 2em;
+}
+/* Cards already carry bottom margin, so keep section bottoms small */
+.colorlib-about,
+.colorlib-services,
+.colorlib-skills,
+.colorlib-experience,
+.colorlib-work,
+.colorlib-education,
+.colorlib-contact {
+  padding-bottom: 1.5em;
+}
+
+/* Same underline on every section heading, always visible */
+.colorlib-heading:after,
+.about-desc h3:after {
+  width: 60px;
+  transition: none;
+}
