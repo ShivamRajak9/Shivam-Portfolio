@@ -426,14 +426,17 @@
 	})();
 
 	// ---------- Hero background: a live microservices diagram ----------
-	// The photo is the service in the middle. Requests come in from a client
-	// through the API gateway, go into the photo, and come out to Redis,
-	// Kafka or Postgres; Kafka passes events on to a notification service.
-	// Boxes sit in the free space around the text and the photo; where there
-	// is no room for them, the lines come in from the left edge and leave at
-	// the right edge. The status line under the hero shows the last request.
-	// The animation runs only while the hero is on screen; with reduced
-	// motion the diagram is drawn without moving requests.
+	// Requests start at the client and go through the API gateway to a
+	// service (auth, patients or payments) left of the photo, then under the
+	// photo to a store right of it (redis, postgres or kafka); Kafka events
+	// go on to notify or audit. Each box lights up as a request reaches it.
+	// No box sits behind the text, the photo or its chips, though a line
+	// may pass behind the photo. Without room left of the photo the
+	// services go above it, and without room right of it the stores go in a
+	// row under it, or are left out. Phones get no diagram. The status line
+	// shows the last request served. The animation runs only while the hero
+	// is on screen; with reduced motion the diagram is drawn without
+	// requests.
 	(function () {
 		var section = document.querySelector('[data-diagram]');
 		var host = section && section.querySelector('.hero-bg');
@@ -447,32 +450,45 @@
 		var ctx = canvas.getContext('2d');
 		var lastEl = section.querySelector('.js-last');
 		var servedEl = section.querySelector('.js-served');
-		var FONT = '500 11px ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace';
+		var MONO = 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace';
 		var COLOR = { req: '#60a5fa', db: '#34d399', cache: '#fbbf24', event: '#a78bfa' };
-		var CALLS = {
-			db: [['GET /patients/42', 200], ['GET /accounts/7', 200], ['POST /appointments', 201]],
-			cache: [['GET /session', 200], ['GET /rates/today', 200]],
-			event: [['POST /payments', 201], ['PUT /claims/981', 202], ['POST /transfers', 201]]
-		};
-		var TYPES = ['db', 'db', 'cache', 'event', 'event'];
-		var W = 0, H = 0, key = '', textBox = { l: 0, t: 0, r: 0, b: 0 };
-		var nodes = {}, routes = {}, packets = [], served = 0, spawnIn = 0;
+		// Each request: what the status line shows, the service that handles
+		// it, and where it goes after that
+		var CALLS = [
+			{ call: 'POST /auth/login 200', svc: 'auth', to: ['redis'], kind: 'cache' },
+			{ call: 'GET /patients/42 200', svc: 'patients', to: ['postgres'], kind: 'db' },
+			{ call: 'POST /appointments 201', svc: 'patients', to: ['postgres'], kind: 'db' },
+			{ call: 'PUT /claims/981 202', svc: 'patients', to: ['kafka', 'audit'], kind: 'event' },
+			{ call: 'GET /accounts/7 200', svc: 'payments', to: ['postgres'], kind: 'db' },
+			{ call: 'GET /rates/today 200', svc: 'payments', to: ['redis'], kind: 'cache' },
+			{ call: 'POST /payments 201', svc: 'payments', to: ['kafka', 'notify'], kind: 'event' },
+			{ call: 'POST /transfers 201', svc: 'payments', to: ['kafka', 'audit'], kind: 'event' }
+		];
+		var SERVICES = ['auth', 'patients', 'payments'];
+		// Right of the photo, top to bottom: Kafka's consumers sit above Kafka,
+		// so the line up to the stores passes no other box
+		var COLUMN = [['notify', ''], ['audit', ''], ['kafka', 'kafka'], ['postgres', 'db'], ['redis', 'db']];
+		// Under the photo, left to right
+		var ROW = [['redis', 'db'], ['postgres', 'db'], ['kafka', 'kafka'], ['notify', ''], ['audit', '']];
+		var W = 0, H = 0, key = '', fs = 11;
+		var svcMode = '', storeMode = '', outX = 0, splitY = 0, busY = 0, upX = 0, sideX = 0, jogY = 0, dotsL = 0, dotsR = 0;
+		var nodes = {}, routes = [], wires = [], packets = [], served = 0, spawnIn = 0;
 		var onScreen = !hasIO, raf = 0, last = 0, lastCheck = 0;
 
-		function rel(el) {
-			var s = section.getBoundingClientRect(), r = el.getBoundingClientRect();
-			return { l: r.left - s.left, t: r.top - s.top, r: r.right - s.left, b: r.bottom - s.top, w: r.width };
+		function relRect(r) {
+			var s = section.getBoundingClientRect();
+			return { l: r.left - s.left, t: r.top - s.top, r: r.right - s.left, b: r.bottom - s.top };
 		}
+		function rel(el) { return relRect(el.getBoundingClientRect()); }
 		function shown(el) { return !!el && el.getClientRects().length > 0; }
-
+		function font(size) { return '500 ' + size + 'px ' + MONO; }
 		// A box is as wide as its label needs
-		function boxWidth(label) {
-			ctx.font = FONT;
-			return Math.max(76, Math.ceil(ctx.measureText(label).width) + 34);
+		function boxWidth(label, size) {
+			ctx.font = font(size);
+			return Math.max(72, Math.ceil(ctx.measureText(label).width) + 30);
 		}
-		function addNode(id, label, x, y, kind, w) {
-			nodes[id] = { label: label, x: Math.round(x), y: Math.round(y), w: w || boxWidth(label), h: kind === 'kafka' ? 52 : 26, kind: kind || '', glow: 0 };
-			return nodes[id];
+		function addNode(id, x, y, kind, w, h) {
+			nodes[id] = { label: id === 'gateway' ? 'api-gateway' : id, x: Math.round(x), y: Math.round(y), w: w, h: h, kind: kind, glow: 0 };
 		}
 		// A route is a line of straight segments; ids name the boxes at its corners
 		function route(pts, ids) {
@@ -493,6 +509,85 @@
 			}
 			return r.pts[r.pts.length - 1];
 		}
+		// Where the text is: each line of it, the badge, the buttons and links,
+		// and the typed line at the length of its longest word
+		function inkBoxes() {
+			var out = [], walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT, null, false), node, range = document.createRange();
+			function addRects(r) { if (r.width) { out.push(relRect(r)); } }
+			while ((node = walker.nextNode())) {
+				if (/\S/.test(node.nodeValue)) {
+					range.selectNodeContents(node);
+					[].forEach.call(range.getClientRects(), addRects);
+				}
+			}
+			[].forEach.call(text.querySelectorAll('a, .hero-badge'), function (el) { out.push(rel(el)); });
+			var typed = text.querySelector('.typed');
+			if (typed) {
+				var cs = getComputedStyle(typed), widest = 0;
+				ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+				(typed.getAttribute('data-words') || '').split('|').forEach(function (w) { widest = Math.max(widest, ctx.measureText(w).width); });
+				var a = rel(typed), line = rel(typed.parentNode);
+				out.push({ l: a.l, t: line.t, r: a.l + widest * 1.1 + 20, b: line.b });
+			}
+			return out;
+		}
+		// Centres for a column of boxes between top and bottom that steps over
+		// the bands where something is in the way: near mid, with gaps as even
+		// and as wide (up to gMax) as fit
+		function stack(items, top, bottom, bands, mid, gMax) {
+			var best = null;
+			for (var g = gMax; g >= 12; g -= 4) {
+				for (var y0 = top; ; y0 += 4) {
+					var y = y0, ys = [];
+					for (var i = 0; i < items.length; i++) {
+						var h = items[i].h;
+						for (var j = 0; j < bands.length; j++) {
+							if (y < bands[j][1] && y + h > bands[j][0]) {
+								y = bands[j][1];
+								j = -1;
+							}
+						}
+						ys.push(y + h / 2);
+						y += h + g;
+					}
+					var end = y - g;
+					if (end > bottom) { break; }
+					var first = ys[0] - items[0].h / 2;
+					var score = Math.abs((first + end) / 2 - mid) + (gMax - g) * 3;
+					if (!best || score < best.score) { best = { score: score, ys: ys }; }
+				}
+			}
+			return best && best.ys;
+		}
+		// The lines to draw: every stretch of every route, each drawn once
+		function wiresOf(rs) {
+			var rows = {}, cols = {}, out = [];
+			rs.forEach(function (r) {
+				for (var i = 1; i < r.pts.length; i++) {
+					var a = r.pts[i - 1], b = r.pts[i];
+					if (a[1] === b[1] && a[0] !== b[0]) {
+						(rows[a[1]] = rows[a[1]] || []).push([Math.min(a[0], b[0]), Math.max(a[0], b[0])]);
+					} else if (a[0] === b[0] && a[1] !== b[1]) {
+						(cols[a[0]] = cols[a[0]] || []).push([Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+					} else if (a[0] !== b[0]) {
+						out.push([a[0], a[1], b[0], b[1]]);
+					}
+				}
+			});
+			function merge(map, across) {
+				Object.keys(map).forEach(function (k) {
+					var runs = [];
+					map[k].sort(function (p, q) { return p[0] - q[0]; }).forEach(function (sp) {
+						var run = runs[runs.length - 1];
+						if (run && sp[0] <= run[1]) { run[1] = Math.max(run[1], sp[1]); } else { runs.push([sp[0], sp[1]]); }
+					});
+					runs.forEach(function (run) { out.push(across ? [run[0], +k, run[1], +k] : [+k, run[0], +k, run[1]]); });
+				});
+			}
+			merge(rows, true);
+			merge(cols, false);
+			return out;
+		}
 
 		function layout() {
 			var s = section.getBoundingClientRect();
@@ -502,137 +597,277 @@
 			canvas.width = Math.round(W * dpr);
 			canvas.height = Math.round(H * dpr);
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			nodes = {};
+			routes = [];
+			wires = [];
+			svcMode = storeMode = '';
+			fs = 11;
 
 			var t = rel(text), p = rel(photo);
-			var cx = (p.l + p.r) / 2, cy = (p.t + p.b) / 2, R = p.w / 2 + 16;
+			// Phones put the photo above the text: no room for a diagram
+			if (t.t > (p.t + p.b) / 2) { return; }
 			var navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 72;
-			var floorY = H - 30;
-			[section.querySelector('.hero-status'), section.querySelector('.scroll-hint')].forEach(function (el) {
-				if (shown(el)) { floorY = Math.min(floorY, rel(el).t - 14); }
-			});
-			var dots = section.querySelector('.photo-dots');
-			var under = Math.max(t.b, shown(dots) ? rel(dots).b : p.b + 20) + 14;
-			textBox = t;
-			nodes = {};
-			routes = {};
-			// The floating chips around the photo, with room for their float
-			var chips = [].map.call(section.querySelectorAll('.float-chip'), function (el) {
-				var r = rel(el);
-				return { l: r.l - 14, r: r.r + 14, t: r.t - 16, b: r.b + 24 };
-			});
-			function clearOfChips(x, y, w, h) {
-				return chips.every(function (c) {
-					return x + w / 2 < c.l || x - w / 2 > c.r || y + h / 2 < c.t || y - h / 2 > c.b;
-				});
+			var cx = (p.l + p.r) / 2, cy = (p.t + p.b) / 2;
+			// The glow round the photo turns: boxes stay out of the circle it sweeps
+			var R = Math.max(p.r - p.l, p.b - p.t) / 2 + 24;
+			var ty = Math.round((navH + Math.min(t.t, p.t - 14)) / 2);
+			var ink = inkBoxes();
+			var chips = [].map.call(section.querySelectorAll('.float-chip'), rel);
+			var dots = [section.querySelector('.photo-dots')].filter(shown).map(rel);
+			var floors = [section.querySelector('.hero-status'), section.querySelector('.scroll-hint')].filter(shown).map(rel);
+			var h = 26;
+			// A line coming down behind the photo steps round the photo dots
+			// while it is still behind the photo
+			jogY = Math.round(p.b - 40);
+			dotsL = dots[0] ? Math.round(dots[0].l - 10) : 0;
+			dotsR = dots[0] ? Math.round(dots[0].r + 10) : 0;
+
+			function across(a, l, r) { return a.l < r && a.r > l; }
+			// The rightmost text between two heights
+			function inkRight(y0, y1) {
+				var m = -Infinity;
+				ink.forEach(function (b) { if (b.b > y0 && b.t < y1) { m = Math.max(m, b.r); } });
+				return m;
 			}
-			// The nearest height to y where a box misses every chip
-			function freeY(x, y, w, h) {
-				for (var dy = 0; dy <= 90; dy += 3) {
-					if (clearOfChips(x, y + dy, w, h)) { return Math.round(y + dy); }
-					if (clearOfChips(x, y - dy, w, h)) { return Math.round(y - dy); }
-				}
-				return null;
+			// The left edge of the photo's circle between two heights
+			function photoLeft(y0, y1) {
+				var dy = cy < y0 ? y0 - cy : (cy > y1 ? cy - y1 : 0);
+				return dy < R ? cx - Math.sqrt(R * R - dy * dy) : Infinity;
+			}
+			// The left edge of the chips left of the photo between two heights,
+			// wherever they float
+			function chipLeft(y0, y1, pad) {
+				var m = Infinity;
+				chips.forEach(function (c) { if (c.l < cx && c.t - 18 < y1 && c.b + 18 > y0) { m = Math.min(m, c.l - pad); } });
+				return m;
+			}
+			// Below everything under the photo between l and r
+			function underIn(l, r) {
+				var m = l < cx + R && r > cx - R ? cy + R : 0;
+				dots.forEach(function (d) { if (across(d, l, r)) { m = Math.max(m, d.b); } });
+				chips.forEach(function (c) { if (across(c, l, r)) { m = Math.max(m, c.b + 18); } });
+				ink.forEach(function (b) { if (across(b, l, r)) { m = Math.max(m, b.b + 6); } });
+				return m + 12;
+			}
+			// Above the status line and the scroll hint between l and r
+			function floorIn(l, r) {
+				var m = H - 24;
+				floors.forEach(function (f) { if (across(f, l, r)) { m = Math.min(m, f.t - 12); } });
+				return m;
 			}
 
-			// Phones, with the photo above the text: lines come in from the
-			// left edge and leave at the right edge
-			if (t.t > cy) {
-				var iy = Math.round(cy - R * 0.3), up = Math.round(cy - R * 0.35), down = Math.round(cy + R * 0.35);
-				routes.in = route([[-20, iy], [cx, iy], [cx, cy]], []);
-				routes.cache = route([[cx, cy], [cx, up], [W + 20, up]], []);
-				routes.event = route([[cx, cy], [W + 20, cy]], []);
-				routes.db = route([[cx, cy], [cx, down], [W + 20, down]], []);
+			// The stores: a column right of the photo (with smaller labels if that
+			// is what it takes), reached by a bus under the photo, or behind it
+			// when there is no room under it
+			var stores = null;
+			var under = underIn(cx - R - 60, cx + R + 60), floor = floorIn(cx - R - 60, cx + R + 60);
+			var bus = under <= floor ? Math.round(Math.min(under + 6, floor)) : 0;
+			[11, 10].some(function (size) {
+				var w = Math.max(boxWidth('postgres', size), boxWidth('notify', size));
+				var near = cx + R + 8, maxL = W - 16 - w, clear = near;
+				chips.forEach(function (c) { if (c.r > cx) { clear = Math.max(clear, c.r + 18); } });
+				// Clear of the chips if there is room, else clear of the photo,
+				// stepping over the chips
+				return [clear, near].some(function (l0) {
+					if (l0 > maxL) { return false; }
+					var colL = Math.round(l0 + Math.min((maxL - l0) / 2, 20));
+					var bands = chips.filter(function (c) { return across(c, colL - 12, colL + w + 12); }).map(function (c) { return [c.t - 18, c.b + 18]; });
+					var bottom = bus ? bus - 14 : floorIn(colL, colL + w);
+					var items = COLUMN.map(function (c) { return { id: c[0], kind: c[1], w: w, h: c[1] === 'kafka' ? 40 : 26 }; });
+					var ys = stack(items, navH + 12, bottom, bands, cy, 44);
+					if (!ys) {
+						items = items.slice(2);
+						ys = stack(items, navH + 12, bottom, bands, cy, 44);
+					}
+					if (!ys) { return false; }
+					items.forEach(function (it, i) {
+						it.x = colL + w / 2;
+						it.y = ys[i];
+					});
+					stores = { mode: 'right', items: items, fs: size, bus: bus || Math.round(cy), upX: colL - 12, sideX: colL + w + 10 };
+					return true;
+				});
+			});
+			// Else a row under the photo
+			if (!stores) {
+				var ws = ROW.map(function (c) { return boxWidth(c[0], 11); });
+				var tw = ws.reduce(function (a, b) { return a + b; }, 0) + 12 * (ROW.length - 1);
+				var rx = Math.round(Math.min(Math.max(cx - tw / 2, 16), W - 16 - tw));
+				var u = underIn(rx, rx + tw), f = floorIn(rx, rx + tw);
+				if (rx >= 16 && f - u >= 40) {
+					var rowBus = Math.round(u + Math.min(20, (f - u - 40) / 2));
+					stores = { mode: 'bottom', items: [], fs: 11, bus: rowBus };
+					ROW.forEach(function (c, i) {
+						stores.items.push({ id: c[0], kind: c[1], w: ws[i], h: c[1] === 'kafka' ? 30 : 26, x: rx + ws[i] / 2, y: rowBus + 25 });
+						rx += ws[i] + 12;
+					});
+				}
+			}
+			fs = stores ? stores.fs : 11;
+
+			var bw = Math.max(boxWidth('patients', fs), boxWidth('payments', fs));
+			var cw = boxWidth('client', fs), gw = boxWidth('api-gateway', fs);
+			var busAt = stores ? stores.bus : 0;
+			// The services left of the photo: a column with the line from the
+			// gateway on its left and the line on to the stores on its right,
+			// placed where the text leaves it most room, near the photo's middle
+			if (ty - h / 2 >= navH + 4 && ty + h / 2 <= t.t - 8) {
+				var best = null, lowest = Math.min(floorIn(cx - R - 160, cx - R), busAt > cy ? busAt - 14 : Infinity);
+				for (var g = 40; g >= 20; g -= 4) {
+					var colH = 3 * h + 2 * g;
+					for (var top = ty + h / 2 + 24; top + colH <= lowest; top += 4) {
+						var bot = top + colH;
+						var minX = Math.max(inkRight(ty - h / 2, bot + 14) + 14, t.l + cw + 20 + gw / 2);
+						var maxX = Math.min(photoLeft(top, bot) - 8, chipLeft(top, bot, 12)) - bw - 12;
+						if (busAt) {
+							var y0 = Math.min(top, busAt), y1 = Math.max(bot, busAt);
+							maxX = Math.min(maxX, Math.min(photoLeft(y0, y1) - 4, chipLeft(y0, y1, 6)) - bw - 24);
+							// The line on to the stores keeps clear of the text all the way down
+							minX = Math.max(minX, inkRight(top, y1) + 12 - bw - 24);
+						}
+						var slack = maxX - minX;
+						if (slack >= 10) {
+							var score = Math.abs(top + colH / 2 - cy) - Math.min(slack, 60) * 2 + (40 - g) * 2;
+							if (!best || score < best.score) { best = { score: score, top: top, g: g, x: Math.round(minX + Math.min(slack / 2, 40)) }; }
+						}
+					}
+				}
+				if (best) {
+					svcMode = 'left';
+					SERVICES.forEach(function (id, i) { addNode(id, best.x + 12 + bw / 2, best.top + h / 2 + i * (h + best.g), '', bw, h); });
+					outX = best.x + 24 + bw;
+					addNode('gateway', best.x, ty, '', gw, h);
+					addNode('client', t.l + cw / 2, ty, '', cw, h);
+				}
+			}
+			// Else above the photo: the gateway over the three services, with the
+			// client level with the gateway
+			if (!svcMode) {
+				var d = bw + 24, y2 = Math.round(Math.min(p.t - 14, cy - R) - 10 - h / 2), yg = y2 - h - 24;
+				var mx = cx + Math.max(0, inkRight(y2 - h / 2 - 8, y2 + h / 2 + 8) + 16 - (cx - d - bw / 2), busAt ? inkRight(y2, busAt) + 12 - (cx - d) : 0);
+				var fits = yg - h / 2 >= navH + 4 && yg + h / 2 <= t.t - 8 && mx + d + bw / 2 <= W - 12 && mx - gw / 2 >= t.l + cw + 20;
+				var hitsChip = chips.some(function (c) { return c.b + 18 > y2 - h / 2 && c.t - 18 < y2 + h / 2 && across(c, mx - d - bw / 2 - 12, mx + d + bw / 2 + 12); });
+				if (fits && !hitsChip) {
+					svcMode = 'top';
+					SERVICES.forEach(function (id, i) { addNode(id, mx + (i - 1) * d, y2, '', bw, h); });
+					addNode('gateway', mx, yg, '', gw, h);
+					addNode('client', t.l + cw / 2, yg, '', cw, h);
+					splitY = Math.round((yg + y2) / 2);
+				}
+			}
+			// Else one row along the top: client, gateway and auth
+			if (!svcMode) {
+				var aw = boxWidth('auth', fs), ax = Math.min(W - 16, p.r) - aw / 2;
+				if (ty - h / 2 >= navH + 4 && ty + h / 2 <= Math.min(t.t, p.t - 14, cy - R) - 8 && ax - aw / 2 >= t.l + cw + gw + 40) {
+					svcMode = 'row';
+					stores = null;
+					addNode('client', t.l + cw / 2, ty, '', cw, h);
+					addNode('auth', ax, ty, '', aw, h);
+					addNode('gateway', (t.l + cw + ax - aw / 2) / 2, ty, '', gw, h);
+				}
+			}
+			if (!svcMode) {
+				nodes = {};
 				return;
 			}
-
-			// Way in: client > api-gateway > photo, in the band under the top bar
-			var roof = Math.min(t.t, p.t - 14), gx = Math.round(cx - R * 0.55);
-			if (roof - navH >= 46) {
-				var ty = Math.round((navH + roof) / 2);
-				var gw = addNode('gateway', 'api-gateway', gx, ty);
-				var client = addNode('client', 'client', t.l + boxWidth('client') / 2, ty);
-				if (gw.x - gw.w / 2 - (client.x + client.w / 2) < 60) {
-					delete nodes.client;
-					client = null;
-				}
-				routes.in = route([[client ? client.x : -20, ty], [gw.x, ty], [gw.x, cy], [cx, cy]], [client ? 'client' : null, 'gateway']);
+			if (stores) {
+				storeMode = stores.mode;
+				busY = stores.bus;
+				upX = stores.upX;
+				sideX = stores.sideX;
+				stores.items.forEach(function (it) { addNode(it.id, it.x, it.y, it.kind, it.w, it.h); });
+			}
+			routes = CALLS.map(routeFor);
+			wires = wiresOf(routes);
+		}
+		// A request's whole way, box to box
+		function routeFor(c) {
+			var cl = nodes.client, gw = nodes.gateway, id = nodes[c.svc] ? c.svc : 'auth', sv = nodes[id];
+			var pts = [[cl.x, cl.y], [gw.x, gw.y]], ids = ['client', 'gateway'];
+			if (svcMode === 'left') {
+				pts.push([gw.x, sv.y], [sv.x, sv.y]);
+				ids.push(null, id);
+			} else if (svcMode === 'top') {
+				pts.push([gw.x, splitY], [sv.x, splitY], [sv.x, sv.y]);
+				ids.push(null, null, id);
 			} else {
-				routes.in = route([[gx, navH], [gx, cy], [cx, cy]], []);
+				pts.push([sv.x, sv.y]);
+				ids.push(id);
 			}
-
-			// Way out: Redis, Kafka and Postgres to the right of the photo, or in
-			// a row under it; with room for neither, requests end at the photo
-			var ow = boxWidth('postgres');
-			var col0 = cx + p.w / 2 + 28, col1 = W - 16;
-			// Clear of the chip that sticks out on the right, if there is room
-			var chipRight = chips.reduce(function (m, c) { return c.r - 14 > p.r ? Math.max(m, c.r) : m; }, 0);
-			var colX = Math.round(Math.min(Math.max((col0 + col1) / 2, chipRight + ow / 2), col1 - ow / 2));
-			var ry = freeY(colX, cy - R * 0.62, ow, 26), ky = freeY(colX, cy, ow, 52), py = freeY(colX, cy + R * 0.62, ow, 26);
-			var fits = col1 - col0 >= ow + 12 && ry !== null && ky !== null && py !== null && ky - 26 >= ry + 21 && ky + 26 <= py - 21;
-			if (fits) {
-				var rd = addNode('redis', 'redis', colX, ry, 'db', ow);
-				var kf = addNode('kafka', 'kafka', colX, ky, 'kafka', ow);
-				var pg = addNode('postgres', 'postgres', colX, py, 'db', ow);
-				routes.cache = route([[cx, cy], [cx, rd.y], [rd.x, rd.y]], [null, null, 'redis']);
-				routes.db = route([[cx, cy], [cx, pg.y], [pg.x, pg.y]], [null, null, 'postgres']);
-				var bx = colX + ow / 2 + 12, ny = pg.y + 72;
-				if (ny + 13 <= floorY && bx <= W - 6 && clearOfChips(colX, ny, ow, 26)) {
-					var nt = addNode('notify', 'notify', colX, ny, '', ow);
-					routes.event = route([[cx, cy], [cx, kf.y], [kf.x, kf.y], [bx, kf.y], [bx, nt.y], [nt.x, nt.y]], [null, null, 'kafka', null, null, 'notify']);
+			var at = pts.length - 1, a = storeMode && nodes[c.to[0]], b = a && nodes[c.to[1]];
+			if (a) {
+				if (svcMode === 'left') {
+					pts.push([outX, sv.y], [outX, busY]);
+					ids.push(null, null);
 				} else {
-					routes.event = route([[cx, cy], [cx, kf.y], [kf.x, kf.y]], [null, null, 'kafka']);
+					var jx = sv.x;
+					if (busY > jogY + 40 && sv.x > dotsL && sv.x < dotsR) {
+						jx = sv.x - dotsL < dotsR - sv.x ? dotsL : dotsR;
+						pts.push([sv.x, jogY], [jx, jogY]);
+						ids.push(null, null);
+					}
+					pts.push([jx, busY]);
+					ids.push(null);
 				}
-			} else if (floorY - under >= 64) {
-				// The Kafka line branches off the Redis line just above the
-				// boxes, so no line runs through the photo dots
-				var gap = ow + 28, by = Math.round((under + floorY) / 2);
-				var kx = Math.round(Math.min(Math.max(cx, 16 + ow / 2 + gap), W - 16 - ow / 2 - gap));
-				var r2 = addNode('redis', 'redis', kx - gap, by, 'db', ow);
-				var k2 = addNode('kafka', 'kafka', kx, by, 'kafka', ow);
-				var p2 = addNode('postgres', 'postgres', kx + gap, by, 'db', ow);
-				k2.h = 34;
-				routes.cache = route([[cx, cy], [r2.x, cy], [r2.x, r2.y]], [null, null, 'redis']);
-				routes.event = route([[cx, cy], [r2.x, cy], [r2.x, by - 29], [k2.x, by - 29], [k2.x, k2.y]], [null, null, null, null, 'kafka']);
-				routes.db = route([[cx, cy], [p2.x, cy], [p2.x, p2.y]], [null, null, 'postgres']);
+				if (storeMode === 'right') {
+					pts.push([upX, busY], [upX, a.y], [a.x, a.y]);
+					ids.push(null, null, c.to[0]);
+				} else {
+					pts.push([a.x, busY], [a.x, a.y]);
+					ids.push(null, c.to[0]);
+				}
 			}
+			if (b) {
+				if (storeMode === 'right') {
+					pts.push([sideX, a.y], [sideX, b.y], [b.x, b.y]);
+					ids.push(null, null, c.to[1]);
+				} else {
+					pts.push([b.x, b.y]);
+					ids.push(c.to[1]);
+				}
+			}
+			var r = route(pts, ids);
+			// Blue until the service has it, then the colour of what it does
+			r.turn = r.d[at];
+			return r;
 		}
 		// Lay out again when the text or the photo moves (the photo grows in
 		// at the start, fonts load, the window changes size)
-		function check() {
+		function check(force) {
 			var s = section.getBoundingClientRect(), p = photo.getBoundingClientRect(), t = text.getBoundingClientRect();
 			var k = [s.width, s.height, p.left - s.left, p.top - s.top, p.width, t.left - s.left, t.top - s.top, t.right - s.left, t.bottom - s.top].map(Math.round).join();
-			if (k !== key) {
+			if (force || k !== key) {
 				key = k;
 				layout();
 			}
 		}
 
 		function spawn(at) {
-			var type = TYPES[Math.floor(Math.random() * TYPES.length)];
-			var call = CALLS[type][Math.floor(Math.random() * CALLS[type].length)];
-			packets.push({ type: type, s: at || 0, call: call, ms: 8 + Math.floor(Math.random() * 56) });
+			if (!routes.length) { return; }
+			var i = Math.floor(Math.random() * CALLS.length);
+			packets.push({ c: i, s: at || 0, ms: 8 + Math.floor(Math.random() * 56) });
 			if (!at && nodes.client) { nodes.client.glow = 1; }
 		}
-		function glowPassed(r, a, b) {
-			r.marks.forEach(function (m) {
-				if (m.s > a && m.s <= b && nodes[m.id]) { nodes[m.id].glow = 1; }
-			});
-		}
 		function step(dt) {
+			if (!routes.length) {
+				packets = [];
+				return;
+			}
 			spawnIn -= dt;
 			if (spawnIn <= 0) {
 				spawn(0);
-				spawnIn = 0.5 + Math.random() * 0.6;
+				spawnIn = 0.6 + Math.random() * 0.6;
 			}
-			var speed = Math.max(120, Math.min(180, W * 0.12));
+			var speed = Math.max(160, Math.min(260, W * 0.15));
 			packets = packets.filter(function (pk) {
-				var before = pk.s, inLen = routes.in.len, out = routes[pk.type];
+				var r = routes[pk.c], before = pk.s;
 				pk.s += speed * dt;
-				glowPassed(routes.in, before, pk.s);
-				if (out) { glowPassed(out, before - inLen, pk.s - inLen); }
-				if (pk.s < inLen + (out ? out.len : 0)) { return true; }
+				r.marks.forEach(function (m) {
+					if (m.s > before && m.s <= pk.s && nodes[m.id]) { nodes[m.id].glow = 1; }
+				});
+				if (pk.s < r.len) { return true; }
 				served++;
-				if (lastEl) { lastEl.textContent = pk.call[0] + ' ' + pk.call[1] + ' · ' + pk.ms + ' ms'; }
+				if (lastEl) { lastEl.textContent = CALLS[pk.c].call + ' · ' + pk.ms + ' ms'; }
 				if (servedEl) { servedEl.textContent = served.toLocaleString('en-US') + (served === 1 ? ' request' : ' requests') + ' served'; }
 				return false;
 			});
@@ -648,46 +883,39 @@
 			ctx.arcTo(x, y, x + w, y, r);
 			ctx.closePath();
 		}
-		function behindText(x, y) {
-			return x > textBox.l - 8 && x < textBox.r + 8 && y > textBox.t - 8 && y < textBox.b + 8;
-		}
 		function draw() {
 			ctx.clearRect(0, 0, W, H);
+			if (!routes.length) { return; }
 			// Lines
 			ctx.lineWidth = 1;
 			ctx.strokeStyle = 'rgba(148,163,184,0.2)';
-			['in', 'cache', 'event', 'db'].forEach(function (k) {
-				var r = routes[k];
-				if (!r) { return; }
-				ctx.beginPath();
-				ctx.moveTo(r.pts[0][0], r.pts[0][1]);
-				for (var i = 1; i < r.pts.length; i++) { ctx.lineTo(r.pts[i][0], r.pts[i][1]); }
-				ctx.stroke();
+			ctx.beginPath();
+			wires.forEach(function (l) {
+				ctx.moveTo(l[0], l[1]);
+				ctx.lineTo(l[2], l[3]);
 			});
-			// Requests: blue on the way in, then the colour of what they do
+			ctx.stroke();
+			// Requests
 			packets.forEach(function (pk) {
-				var inLen = routes.in.len, onIn = pk.s < inLen;
-				var r = onIn ? routes.in : routes[pk.type], s = onIn ? pk.s : pk.s - inLen;
+				var r = routes[pk.c];
 				if (!r) { return; }
-				var a = pointAt(r, s), b = pointAt(r, Math.max(0, s - 14));
-				var color = onIn ? COLOR.req : COLOR[pk.type];
-				var dim = behindText(a[0], a[1]) ? 0.35 : 1;
+				var a = pointAt(r, pk.s), b = pointAt(r, Math.max(0, pk.s - 14));
+				var color = pk.s < r.turn ? COLOR.req : COLOR[CALLS[pk.c].kind];
 				ctx.strokeStyle = color;
 				ctx.fillStyle = color;
 				ctx.lineWidth = 2;
-				ctx.globalAlpha = 0.4 * dim;
+				ctx.globalAlpha = 0.4;
 				ctx.beginPath();
 				ctx.moveTo(b[0], b[1]);
 				ctx.lineTo(a[0], a[1]);
 				ctx.stroke();
-				ctx.globalAlpha = dim;
+				ctx.globalAlpha = 1;
 				ctx.beginPath();
 				ctx.arc(a[0], a[1], 2.6, 0, Math.PI * 2);
 				ctx.fill();
 			});
-			ctx.globalAlpha = 1;
-			// Boxes on top, so requests pass through them
-			ctx.font = FONT;
+			// Boxes on top, so requests go into them
+			ctx.font = font(fs);
 			ctx.textBaseline = 'middle';
 			ctx.textAlign = 'left';
 			Object.keys(nodes).forEach(function (id) {
@@ -725,7 +953,7 @@
 
 		function frame(t) {
 			raf = 0;
-			if (!onScreen) { last = 0; return; }
+			if (!onScreen || !routes.length) { last = 0; return; }
 			var dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
 			last = t;
 			if (t - lastCheck > 700) {
@@ -737,17 +965,22 @@
 			raf = requestAnimationFrame(frame);
 		}
 		function start() {
-			if (!raf && onScreen && !reduceMotion) { raf = requestAnimationFrame(frame); }
+			if (!raf && onScreen && !reduceMotion && routes.length) { raf = requestAnimationFrame(frame); }
 		}
-		function refresh() {
-			check();
+		function refresh(force) {
+			check(force === true);
 			draw();
+			start();
 		}
 
-		check();
+		check(true);
 		if (!reduceMotion) {
 			// Start with a few requests already on their way
-			for (var i = 0; i < 6; i++) { spawn(Math.random() * routes.in.len * 1.4); }
+			for (var i = 0; i < 6; i++) {
+				spawn(1);
+				var pk = packets[packets.length - 1];
+				if (pk) { pk.s = Math.random() * routes[pk.c].len * 0.85; }
+			}
 		}
 		draw();
 		if ('ResizeObserver' in window) {
@@ -755,7 +988,8 @@
 		} else {
 			window.addEventListener('resize', refresh);
 		}
-		window.addEventListener('load', function () { setTimeout(refresh, 1300); });
+		window.addEventListener('load', function () { setTimeout(function () { refresh(true); }, 1300); });
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { refresh(true); }); }
 		if (hasIO) {
 			new IntersectionObserver(function (entries) {
 				onScreen = entries[0].isIntersecting;
