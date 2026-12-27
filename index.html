@@ -52,7 +52,7 @@
 	<!-- Theme style  -->
 	<link rel="stylesheet" href="css/style.css">
 	<!-- Custom overrides -->
-	<link rel="stylesheet" href="css/custom.css?v=10">
+	<link rel="stylesheet" href="css/custom.css?v=15">
 
 	<!-- Modernizr JS -->
 	<script src="js/modernizr-2.6.2.min.js"></script>
@@ -110,13 +110,8 @@
 		</header>
 
 		<div id="colorlib-main">
-			<section id="colorlib-hero" class="hero-v2" data-section="home">
-				<div class="hero-bg" aria-hidden="true">
-					<span class="blob b1"></span>
-					<span class="blob b2"></span>
-					<span class="blob b3"></span>
-					<div class="hero-grid"></div>
-				</div>
+			<section id="colorlib-hero" class="hero-v2" data-section="home" data-diagram>
+				<div class="hero-bg" aria-hidden="true"></div>
 				<div class="hero-inner">
 					<div class="hero-text">
 						<span class="hero-badge"><span class="pulse-dot"></span> Java Backend Developer · Bengaluru</span>
@@ -134,15 +129,16 @@
 							<a class="hero-link" href="https://drive.google.com/file/d/1pofZyjxAQHW0bbbBuHHgAU4eGqBZ-UU0/view?usp=sharing" target="_blank" rel="noopener">Cover letter <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
 						</div>
 					</div>
-					<div class="hero-photo">
+					<div class="hero-photo" data-photos="images/hero-2.jpg, images/hero-3.jpg, images/hero-4.jpg">
 						<div class="photo-glow" aria-hidden="true"></div>
-						<div class="photo-frame"><img src="images/img7.jpg" alt="Shivam Rajak"></div>
+						<div class="photo-frame"><div class="photo-stack"><img class="photo-slide is-active" src="images/hero-1.jpg" alt="Shivam Rajak" width="800" height="864" fetchpriority="high"></div></div>
 						<span class="float-chip chip1"><i class="fa-brands fa-java"></i> Java 8+</span>
 						<span class="float-chip chip2"><i class="fa-solid fa-leaf"></i> Spring Boot</span>
 						<span class="float-chip chip3"><i class="fa-solid fa-bolt"></i> Kafka</span>
 						<span class="float-chip chip4"><i class="fa-brands fa-aws"></i> AWS</span>
 					</div>
 				</div>
+				<p class="hero-status" aria-hidden="true"><span class="pulse-dot"></span><span>health <b>UP</b></span><span class="sep">·</span><span class="js-last">GET /patients/42 200 · 18 ms</span><span class="sep">·</span><span class="js-served">0 requests served</span></p>
 				<a href="#" class="scroll-hint" data-goto="about" aria-label="Scroll to About"><span></span></a>
 			</section>
 
@@ -609,12 +605,8 @@
 			</section>
 
 
-			<section class="cta-section">
-				<div class="hero-bg" aria-hidden="true">
-					<span class="blob b1"></span>
-					<span class="blob b2"></span>
-					<div class="hero-grid"></div>
-				</div>
+			<section class="cta-section" data-cups>
+				<div class="hero-bg" aria-hidden="true"></div>
 				<div class="cta-inner animate-box" data-animate-effect="fadeInUp">
 					<span class="hero-badge"><span class="pulse-dot"></span> Let's connect</span>
 					<h2 class="cta-title">Let's build something <span class="grad-text">great together</span></h2>
@@ -663,7 +655,7 @@
 
 	<!-- MAIN JS -->
 	<script src="js/main.js?v=6"></script>
-	<script src="js/extras.js?v=9"></script>
+	<script src="js/extras.js?v=15"></script>
 
 	</body>
 </html>
