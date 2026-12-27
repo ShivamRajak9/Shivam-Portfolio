@@ -1,310 +1,183 @@
-;(function () {
-	
+// Core page behaviour without libraries: scroll reveals, the mobile menu,
+// menu links that scroll to their section, the menu item that follows the
+// scroll, and the education accordion.
+(function () {
 	'use strict';
 
+	var body = document.body;
+	var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	var NAV_OFFSET = 64;
 
+	// ---------- Scroll reveals ----------
+	// An .animate-box comes in once its top passes 85% down the screen, from
+	// the side named in data-animate-effect (fadeInLeft, fadeInRight) or else
+	// from below (fadeInUp).
+	// A menu link can jump past many boxes at once: boxes already scrolled
+	// past appear at once, the rest come in quickly one after another, so the
+	// section you land on never waits.
+	var boxes = document.querySelectorAll('.animate-box');
+	var flushTimer = 0;
 
-	var isMobile = {
-		Android: function() {
-			return navigator.userAgent.match(/Android/i);
-		},
-			BlackBerry: function() {
-			return navigator.userAgent.match(/BlackBerry/i);
-		},
-			iOS: function() {
-			return navigator.userAgent.match(/iPhone|iPad|iPod/i);
-		},
-			Opera: function() {
-			return navigator.userAgent.match(/Opera Mini/i);
-		},
-			Windows: function() {
-			return navigator.userAgent.match(/IEMobile/i);
-		},
-			any: function() {
-			return (isMobile.Android() || isMobile.BlackBerry() || isMobile.iOS() || isMobile.Opera() || isMobile.Windows());
-		}
-	};
-
-	var fullHeight = function() {
-
-		if ( !isMobile.any() ) {
-			$('.js-fullheight').css('height', $(window).height());
-			$(window).resize(function(){
-				$('.js-fullheight').css('height', $(window).height());
-			});
-		}
-
-	};
-
-
-	var counter = function() {
-		$('.js-counter').countTo({
-			 formatter: function (value, options) {
-	      return value.toFixed(options.decimals);
-	    },
-		});
-	};
-
-
-	var counterWayPoint = function() {
-		if ($('#colorlib-counter').length > 0 ) {
-			$('#colorlib-counter').waypoint( function( direction ) {
-										
-				if( direction === 'down' && !$(this.element).hasClass('animated') ) {
-					setTimeout( counter , 400);					
-					$(this.element).addClass('animated');
-				}
-			} , { offset: '90%' } );
-		}
-	};
-
-	// Animations
-	var contentWayPoint = function() {
-		var i = 0;
-		$('.animate-box').waypoint( function( direction ) {
-
-			if( direction === 'down' && !$(this.element).hasClass('animated') ) {
-				
-				i++;
-
-				$(this.element).addClass('item-animate');
-				setTimeout(function(){
-
-					// A menu link can jump past many sections at once. Items already
-					// scrolled past appear at once; the rest come in quickly, one
-					// after another, so the section you land on never waits.
-					var k = 0;
-					$('body .animate-box.item-animate').each(function(){
-						var el = $(this);
-						el.removeClass('item-animate');
-						if ( this.getBoundingClientRect().bottom < 0 ) {
-							el.addClass('animated reveal-done');
-							return;
-						}
-						setTimeout( function () {
-							var effect = el.data('animate-effect');
-							if ( effect === 'fadeIn') {
-								el.addClass('fadeIn animated');
-							} else if ( effect === 'fadeInLeft') {
-								el.addClass('fadeInLeft animated');
-							} else if ( effect === 'fadeInRight') {
-								el.addClass('fadeInRight animated');
-							} else {
-								el.addClass('fadeInUp animated');
-							}
-						},  Math.min(k++, 4) * 120 );
-					});
-					
-				}, 100);
-				
+	function flushReveals() {
+		flushTimer = 0;
+		var k = 0;
+		document.querySelectorAll('.animate-box.item-animate').forEach(function (el) {
+			el.classList.remove('item-animate');
+			if (el.getBoundingClientRect().bottom < 0) {
+				el.classList.add('animated', 'reveal-done');
+				return;
 			}
+			setTimeout(function () {
+				var effect = el.getAttribute('data-animate-effect');
+				if (effect !== 'fadeInLeft' && effect !== 'fadeInRight') { effect = 'fadeInUp'; }
+				el.classList.add(effect, 'animated');
+			}, Math.min(k++, 4) * 120);
+		});
+	}
+	function reveal(el) {
+		if (el.classList.contains('animated') || el.classList.contains('item-animate')) { return; }
+		el.classList.add('item-animate');
+		if (!flushTimer) { flushTimer = setTimeout(flushReveals, 100); }
+	}
 
-		} , { offset: '85%' } );
-	};
+	if ('IntersectionObserver' in window) {
+		var revealIO = new IntersectionObserver(function (entries) {
+			entries.forEach(function (en) {
+				if (en.isIntersecting || en.boundingClientRect.bottom < 0) {
+					revealIO.unobserve(en.target);
+					reveal(en.target);
+				}
+			});
+		}, { rootMargin: '0px 0px -15% 0px' });
+		boxes.forEach(function (el) { revealIO.observe(el); });
+	} else {
+		boxes.forEach(function (el) { el.classList.add('animated', 'reveal-done'); });
+	}
 
+	// ---------- Mobile menu ----------
+	var toggle = document.querySelector('.js-colorlib-nav-toggle');
 
-	var closeMenu = function() {
-		$('body').removeClass('offcanvas');
-		$('.js-colorlib-nav-toggle').removeClass('active').attr({ 'aria-expanded': 'false', 'aria-label': 'Open menu' });
-	};
-
-	var burgerMenu = function() {
-
-		$('.js-colorlib-nav-toggle').on('click', function(event){
-			event.preventDefault();
-			var $this = $(this);
-
-			if ($('body').hasClass('offcanvas')) {
+	function closeMenu() {
+		body.classList.remove('offcanvas');
+		if (toggle) {
+			toggle.classList.remove('active');
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.setAttribute('aria-label', 'Open menu');
+		}
+	}
+	if (toggle) {
+		toggle.addEventListener('click', function (e) {
+			e.preventDefault();
+			if (body.classList.contains('offcanvas')) {
 				closeMenu();
 			} else {
-				$this.addClass('active').attr({ 'aria-expanded': 'true', 'aria-label': 'Close menu' });
-				$('body').addClass('offcanvas');
+				toggle.classList.add('active');
+				toggle.setAttribute('aria-expanded', 'true');
+				toggle.setAttribute('aria-label', 'Close menu');
+				body.classList.add('offcanvas');
 			}
 		});
-
-
-
-	};
-
-	// Click outside of offcanvass
-	var mobileMenuOutsideClick = function() {
-
-		$(document).click(function (e) {
-	    var container = $("#site-nav, .js-colorlib-nav-toggle");
-	    if (!container.is(e.target) && container.has(e.target).length === 0) {
-
-	    	if ( $('body').hasClass('offcanvas') ) {
-    			closeMenu();
-	    	}
-	    	
-	    }
-		});
-
-		$(window).scroll(function(){
-			if ( $('body').hasClass('offcanvas') ) {
-    			closeMenu();
-	    	}
-		});
-
-	};
-
-	var clickMenu = function() {
-
-		$('#navbar a:not([class="external"])').click(function(event){
-			var section = $(this).data('nav-section'),
-				navbar = $('#navbar');
-
-				if ( $('[data-section="' + section + '"]').length ) {
-			    	$('html, body').animate({
-			        	scrollTop: $('[data-section="' + section + '"]').offset().top - 64
-			    	}, 500);
-			   }
-
-		    closeMenu();
-
-		    event.preventDefault();
-		    return false;
-		});
-
-
-	};
-
-	// Reflect scrolling in navigation
-	var navActive = function(section) {
-
-		var $el = $('#navbar > ul');
-		$el.find('li').removeClass('active');
-		$el.each(function(){
-			$(this).find('a[data-nav-section="'+section+'"]').closest('li').addClass('active');
-		});
-
-	};
-
-	var navigationSection = function() {
-
-		var $section = $('section[data-section]');
-		
-		$section.waypoint(function(direction) {
-		  	
-		  	if (direction === 'down') {
-		    	navActive($(this.element).data('section'));
-		  	}
-		}, {
-	  		offset: '150px'
-		});
-
-		$section.waypoint(function(direction) {
-		  	if (direction === 'up') {
-		    	navActive($(this.element).data('section'));
-		  	}
-		}, {
-		  	offset: function() { return -$(this.element).height() + 155; }
-		});
-
-	};
-
-
-
-
-
-
-	var sliderMain = function() {
-		
-	  	$('#colorlib-hero .flexslider').flexslider({
-			animation: "fade",
-			slideshowSpeed: 7000,
-			directionNav: true,
-			start: function(){
-				setTimeout(function(){
-					$('.slider-text').removeClass('animated fadeInUp');
-					$('.flex-active-slide').find('.slider-text').addClass('animated fadeInUp');
-				}, 150);
-			},
-			before: function(){
-				setTimeout(function(){
-					$('.slider-text').removeClass('animated fadeInUp');
-					$('.flex-active-slide').find('.slider-text').addClass('animated fadeInUp');
-				}, 150);
-			}
-
-	  	});
-
-	};
-
-	var stickyFunction = function() {
-
-		var h = $('.image-content').outerHeight();
-
-		if ($(window).width() <= 992 ) {
-			$("#sticky_item").trigger("sticky_kit:detach");
-		} else {
-			$('.sticky-parent').removeClass('stick-detach');
-			$("#sticky_item").trigger("sticky_kit:detach");
-			$("#sticky_item").trigger("sticky_kit:unstick");
+	}
+	// A click outside the menu, or any scroll, closes it
+	document.addEventListener('click', function (e) {
+		if (body.classList.contains('offcanvas') && !e.target.closest('#site-nav, .js-colorlib-nav-toggle')) {
+			closeMenu();
 		}
+	});
+	window.addEventListener('scroll', function () {
+		if (body.classList.contains('offcanvas')) { closeMenu(); }
+	}, { passive: true });
 
-		$(window).resize(function(){
-			var h = $('.image-content').outerHeight();
-			$('.sticky-parent').css('height', h);
-
-
-			if ($(window).width() <= 992 ) {
-				$("#sticky_item").trigger("sticky_kit:detach");
-			} else {
-				$('.sticky-parent').removeClass('stick-detach');
-				$("#sticky_item").trigger("sticky_kit:detach");
-				$("#sticky_item").trigger("sticky_kit:unstick");
-
-				$("#sticky_item").stick_in_parent();
+	// ---------- Menu links scroll to their section ----------
+	document.querySelectorAll('#navbar a[data-nav-section]').forEach(function (link) {
+		link.addEventListener('click', function (e) {
+			e.preventDefault();
+			var target = document.querySelector('[data-section="' + link.getAttribute('data-nav-section') + '"]');
+			if (target) {
+				var top = target.getBoundingClientRect().top + window.pageYOffset - NAV_OFFSET;
+				window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' });
 			}
-			
-
-			
-
+			closeMenu();
 		});
-
-		$('.sticky-parent').css('height', h);
-
-		$("#sticky_item").stick_in_parent();
-
-	};
-
-	var owlCrouselFeatureSlide = function() {
-		$('.owl-carousel').owlCarousel({
-			animateOut: 'fadeOut',
-		   animateIn: 'fadeIn',
-		   autoplay: true,
-		   loop:true,
-		   margin:0,
-		   nav:true,
-		   dots: false,
-		   autoHeight: true,
-		   items: 1,
-		   navText: [
-		      "<i class='icon-arrow-left3 owl-direction'></i>",
-		      "<i class='icon-arrow-right3 owl-direction'></i>"
-	     	]
-		})
-	};
-
-	// Document on load.
-	$(function(){
-		fullHeight();
-		if ($.fn.countTo) { counter(); counterWayPoint(); }
-		contentWayPoint();
-		burgerMenu();
-
-		clickMenu();
-		// navActive();
-		navigationSection();
-		// windowScroll();
-
-
-		mobileMenuOutsideClick();
-		if ($.fn.flexslider) { sliderMain(); }
-		if ($.fn.stick_in_parent) { stickyFunction(); }
-		if ($.fn.owlCarousel) { owlCrouselFeatureSlide(); }
 	});
 
+	// ---------- The menu item follows the scroll ----------
+	// The active section is the last one whose top has passed 150px from the
+	// top of the screen.
+	var sections = document.querySelectorAll('section[data-section]');
+	var navItems = document.querySelectorAll('#navbar > ul > li');
+	var current = '';
+	var navTicking = false;
 
+	function updateNav() {
+		navTicking = false;
+		var name = '';
+		for (var i = 0; i < sections.length; i++) {
+			if (sections[i].getBoundingClientRect().top <= 150) { name = sections[i].getAttribute('data-section'); }
+		}
+		if (!name || name === current) { return; }
+		current = name;
+		navItems.forEach(function (li) {
+			var a = li.querySelector('a[data-nav-section]');
+			li.classList.toggle('active', !!a && a.getAttribute('data-nav-section') === name);
+		});
+	}
+	function requestNav() {
+		if (!navTicking) {
+			navTicking = true;
+			window.requestAnimationFrame(updateNav);
+		}
+	}
+	window.addEventListener('scroll', requestNav, { passive: true });
+	window.addEventListener('resize', requestNav);
+	window.addEventListener('load', requestNav);
+	updateNav();
+
+	// ---------- Education accordion ----------
+	// <a data-toggle="collapse" href="#panel" data-parent="#group"> opens its
+	// panel with a height animation and closes the others in the group.
+	function setPanel(panel, open) {
+		document.querySelectorAll('[data-toggle="collapse"][href="#' + panel.id + '"]').forEach(function (link) {
+			link.classList.toggle('collapsed', !open);
+			link.setAttribute('aria-expanded', open ? 'true' : 'false');
+		});
+		panel.setAttribute('aria-expanded', open ? 'true' : 'false');
+		var finish = function () {
+			panel.classList.remove('collapsing');
+			panel.classList.add('collapse');
+			panel.classList.toggle('in', open);
+			panel.style.height = '';
+		};
+		if (reduceMotion) { finish(); return; }
+		var from = open ? 0 : panel.getBoundingClientRect().height;
+		panel.classList.remove('collapse', 'in');
+		panel.classList.add('collapsing');
+		panel.style.height = from + 'px';
+		void panel.offsetHeight;
+		panel.style.height = (open ? panel.scrollHeight : 0) + 'px';
+		var done = false;
+		var end = function (e) {
+			if (done || (e && (e.target !== panel || e.propertyName !== 'height'))) { return; }
+			done = true;
+			panel.removeEventListener('transitionend', end);
+			finish();
+		};
+		panel.addEventListener('transitionend', end);
+		setTimeout(end, 450);
+	}
+	document.querySelectorAll('[data-toggle="collapse"]').forEach(function (link) {
+		link.addEventListener('click', function (e) {
+			e.preventDefault();
+			var panel = document.querySelector(link.getAttribute('href'));
+			if (!panel || panel.classList.contains('collapsing')) { return; }
+			var opening = !panel.classList.contains('in');
+			var group = link.getAttribute('data-parent') && document.querySelector(link.getAttribute('data-parent'));
+			if (opening && group) {
+				group.querySelectorAll('.panel-collapse.in').forEach(function (other) {
+					if (other !== panel) { setPanel(other, false); }
+				});
+			}
+			setPanel(panel, opening);
+		});
+	});
 }());

@@ -7,9 +7,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#0b1020">
 	<script>
-	/* Theme and intro screen: set before first paint */
+	/* Theme and intro screen: set before first paint. The "js" class lets the
+	   scroll reveals start hidden. */
 	(function () {
 		var d = document.documentElement;
+		d.className += ' js';
 		try { if (localStorage.getItem('theme') === 'dark') { d.setAttribute('data-theme', 'dark'); } } catch (e) {}
 		var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		var seen = false;
@@ -41,37 +43,59 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-	<!-- Animate.css -->
-	<link rel="stylesheet" href="css/animate.css">
-	<!-- Icomoon Icon Fonts-->
-	<link rel="stylesheet" href="css/icomoon.css">
-	<!-- Bootstrap  -->
-	<link rel="stylesheet" href="css/bootstrap.css">
-	<!-- Theme style  -->
-	<link rel="stylesheet" href="css/style.css">
-	<!-- Custom overrides -->
-	<link rel="stylesheet" href="css/custom.css?v=16">
-
-	<!-- Modernizr JS -->
-	<script src="js/modernizr-2.6.2.min.js"></script>
-	<!--[if lt IE 9]>
-	<script src="js/respond.min.js"></script>
-	<![endif]-->
+	<link rel="stylesheet" href="css/base.css?v=1">
+	<link rel="stylesheet" href="css/custom.css?v=18">
 
 	</head>
 	<body>
+	<svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+	<!-- Icons: Font Awesome Free 6.5.2 by @fontawesome, https://fontawesome.com, License: https://fontawesome.com/license/free (Icons: CC BY 4.0). Copyright 2024 Fonticons, Inc. -->
+	<symbol id="i-arrow-right" viewBox="0 0 448 512"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></symbol>
+	<symbol id="i-arrow-up" viewBox="0 0 384 512"><path d="M214.6 41.4c-12.5-12.5-32.8-12.5-45.3 0l-160 160c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L160 141.2V448c0 17.7 14.3 32 32 32s32-14.3 32-32V141.2L329.4 246.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-160-160z"/></symbol>
+	<symbol id="i-arrow-up-right-from-square" viewBox="0 0 512 512"><path d="M320 0c-17.7 0-32 14.3-32 32s14.3 32 32 32h82.7L201.4 265.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L448 109.3V192c0 17.7 14.3 32 32 32s32-14.3 32-32V32c0-17.7-14.3-32-32-32H320zM80 32C35.8 32 0 67.8 0 112V432c0 44.2 35.8 80 80 80H400c44.2 0 80-35.8 80-80V320c0-17.7-14.3-32-32-32s-32 14.3-32 32V432c0 8.8-7.2 16-16 16H80c-8.8 0-16-7.2-16-16V112c0-8.8 7.2-16 16-16H192c17.7 0 32-14.3 32-32s-14.3-32-32-32H80z"/></symbol>
+	<symbol id="i-award" viewBox="0 0 384 512"><path d="M173.8 5.5c11-7.3 25.4-7.3 36.4 0L228 17.2c6 3.9 13 5.8 20.1 5.4l21.3-1.3c13.2-.8 25.6 6.4 31.5 18.2l9.6 19.1c3.2 6.4 8.4 11.5 14.7 14.7L344.5 83c11.8 5.9 19 18.3 18.2 31.5l-1.3 21.3c-.4 7.1 1.5 14.2 5.4 20.1l11.8 17.8c7.3 11 7.3 25.4 0 36.4L366.8 228c-3.9 6-5.8 13-5.4 20.1l1.3 21.3c.8 13.2-6.4 25.6-18.2 31.5l-19.1 9.6c-6.4 3.2-11.5 8.4-14.7 14.7L301 344.5c-5.9 11.8-18.3 19-31.5 18.2l-21.3-1.3c-7.1-.4-14.2 1.5-20.1 5.4l-17.8 11.8c-11 7.3-25.4 7.3-36.4 0L156 366.8c-6-3.9-13-5.8-20.1-5.4l-21.3 1.3c-13.2 .8-25.6-6.4-31.5-18.2l-9.6-19.1c-3.2-6.4-8.4-11.5-14.7-14.7L39.5 301c-11.8-5.9-19-18.3-18.2-31.5l1.3-21.3c.4-7.1-1.5-14.2-5.4-20.1L5.5 210.2c-7.3-11-7.3-25.4 0-36.4L17.2 156c3.9-6 5.8-13 5.4-20.1l-1.3-21.3c-.8-13.2 6.4-25.6 18.2-31.5l19.1-9.6C65 70.2 70.2 65 73.4 58.6L83 39.5c5.9-11.8 18.3-19 31.5-18.2l21.3 1.3c7.1 .4 14.2-1.5 20.1-5.4L173.8 5.5zM272 192a80 80 0 1 0 -160 0 80 80 0 1 0 160 0zM1.3 441.8L44.4 339.3c.2 .1 .3 .2 .4 .4l9.6 19.1c11.7 23.2 36 37.3 62 35.8l21.3-1.3c.2 0 .5 0 .7 .2l17.8 11.8c5.1 3.3 10.5 5.9 16.1 7.7l-37.6 89.3c-2.3 5.5-7.4 9.2-13.3 9.7s-11.6-2.2-14.8-7.2L74.4 455.5l-56.1 8.3c-5.7 .8-11.4-1.5-15-6s-4.3-10.7-2.1-16zm248 60.4L211.7 413c5.6-1.8 11-4.3 16.1-7.7l17.8-11.8c.2-.1 .4-.2 .7-.2l21.3 1.3c26 1.5 50.3-12.6 62-35.8l9.6-19.1c.1-.2 .2-.3 .4-.4l43.2 102.5c2.2 5.3 1.4 11.4-2.1 16s-9.3 6.9-15 6l-56.1-8.3-32.2 49.2c-3.2 5-8.9 7.7-14.8 7.2s-11-4.3-13.3-9.7z"/></symbol>
+	<symbol id="i-aws" viewBox="0 0 640 512"><path d="M180.41 203.01c-.72 22.65 10.6 32.68 10.88 39.05a8.164 8.164 0 0 1-4.1 6.27l-12.8 8.96a10.66 10.66 0 0 1-5.63 1.92c-.43-.02-8.19 1.83-20.48-25.61a78.608 78.608 0 0 1-62.61 29.45c-16.28.89-60.4-9.24-58.13-56.21-1.59-38.28 34.06-62.06 70.93-60.05 7.1.02 21.6.37 46.99 6.27v-15.62c2.69-26.46-14.7-46.99-44.81-43.91-2.4.01-19.4-.5-45.84 10.11-7.36 3.38-8.3 2.82-10.75 2.82-7.41 0-4.36-21.48-2.94-24.2 5.21-6.4 35.86-18.35 65.94-18.18a76.857 76.857 0 0 1 55.69 17.28 70.285 70.285 0 0 1 17.67 52.36l-.01 69.29zM93.99 235.4c32.43-.47 46.16-19.97 49.29-30.47 2.46-10.05 2.05-16.41 2.05-27.4-9.67-2.32-23.59-4.85-39.56-4.87-15.15-1.14-42.82 5.63-41.74 32.26-1.24 16.79 11.12 31.4 29.96 30.48zm170.92 23.05c-7.86.72-11.52-4.86-12.68-10.37l-49.8-164.65c-.97-2.78-1.61-5.65-1.92-8.58a4.61 4.61 0 0 1 3.86-5.25c.24-.04-2.13 0 22.25 0 8.78-.88 11.64 6.03 12.55 10.37l35.72 140.83 33.16-140.83c.53-3.22 2.94-11.07 12.8-10.24h17.16c2.17-.18 11.11-.5 12.68 10.37l33.42 142.63L420.98 80.1c.48-2.18 2.72-11.37 12.68-10.37h19.72c.85-.13 6.15-.81 5.25 8.58-.43 1.85 3.41-10.66-52.75 169.9-1.15 5.51-4.82 11.09-12.68 10.37h-18.69c-10.94 1.15-12.51-9.66-12.68-10.75L328.67 110.7l-32.78 136.99c-.16 1.09-1.73 11.9-12.68 10.75h-18.3zm273.48 5.63c-5.88.01-33.92-.3-57.36-12.29a12.802 12.802 0 0 1-7.81-11.91v-10.75c0-8.45 6.2-6.9 8.83-5.89 10.04 4.06 16.48 7.14 28.81 9.6 36.65 7.53 52.77-2.3 56.72-4.48 13.15-7.81 14.19-25.68 5.25-34.95-10.48-8.79-15.48-9.12-53.13-21-4.64-1.29-43.7-13.61-43.79-52.36-.61-28.24 25.05-56.18 69.52-55.95 12.67-.01 46.43 4.13 55.57 15.62 1.35 2.09 2.02 4.55 1.92 7.04v10.11c0 4.44-1.62 6.66-4.87 6.66-7.71-.86-21.39-11.17-49.16-10.75-6.89-.36-39.89.91-38.41 24.97-.43 18.96 26.61 26.07 29.7 26.89 36.46 10.97 48.65 12.79 63.12 29.58 17.14 22.25 7.9 48.3 4.35 55.44-19.08 37.49-68.42 34.44-69.26 34.42zm40.2 104.86c-70.03 51.72-171.69 79.25-258.49 79.25A469.127 469.127 0 0 1 2.83 327.46c-6.53-5.89-.77-13.96 7.17-9.47a637.37 637.37 0 0 0 316.88 84.12 630.22 630.22 0 0 0 241.59-49.55c11.78-5 21.77 7.8 10.12 16.38zm29.19-33.29c-8.96-11.52-59.28-5.38-81.81-2.69-6.79.77-7.94-5.12-1.79-9.47 40.07-28.17 105.88-20.1 113.44-10.63 7.55 9.47-2.05 75.41-39.56 106.91-5.76 4.87-11.27 2.3-8.71-4.1 8.44-21.25 27.39-68.49 18.43-80.02z"/></symbol>
+	<symbol id="i-bolt" viewBox="0 0 448 512"><path d="M349.4 44.6c5.9-13.7 1.5-29.7-10.6-38.5s-28.6-8-39.9 1.8l-256 224c-10 8.8-13.6 22.9-8.9 35.3S50.7 288 64 288H175.5L98.6 467.4c-5.9 13.7-1.5 29.7 10.6 38.5s28.6 8 39.9-1.8l256-224c10-8.8 13.6-22.9 8.9-35.3s-16.6-20.7-30-20.7H272.5L349.4 44.6z"/></symbol>
+	<symbol id="i-building-columns" viewBox="0 0 512 512"><path d="M243.4 2.6l-224 96c-14 6-21.8 21-18.7 35.8S16.8 160 32 160v8c0 13.3 10.7 24 24 24H456c13.3 0 24-10.7 24-24v-8c15.2 0 28.3-10.7 31.3-25.6s-4.8-29.9-18.7-35.8l-224-96c-8-3.4-17.2-3.4-25.2 0zM128 224H64V420.3c-.6 .3-1.2 .7-1.8 1.1l-48 32c-11.7 7.8-17 22.4-12.9 35.9S17.9 512 32 512H480c14.1 0 26.5-9.2 30.6-22.7s-1.1-28.1-12.9-35.9l-48-32c-.6-.4-1.2-.7-1.8-1.1V224H384V416H344V224H280V416H232V224H168V416H128V224zM256 64a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></symbol>
+	<symbol id="i-calendar" viewBox="0 0 448 512"><path d="M152 24c0-13.3-10.7-24-24-24s-24 10.7-24 24V64H64C28.7 64 0 92.7 0 128v16 48V448c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V192 144 128c0-35.3-28.7-64-64-64H344V24c0-13.3-10.7-24-24-24s-24 10.7-24 24V64H152V24zM48 192H400V448c0 8.8-7.2 16-16 16H64c-8.8 0-16-7.2-16-16V192z"/></symbol>
+	<symbol id="i-calendar-check" viewBox="0 0 448 512"><path d="M128 0c17.7 0 32 14.3 32 32V64H288V32c0-17.7 14.3-32 32-32s32 14.3 32 32V64h48c26.5 0 48 21.5 48 48v48H0V112C0 85.5 21.5 64 48 64H96V32c0-17.7 14.3-32 32-32zM0 192H448V464c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V192zM329 305c9.4-9.4 9.4-24.6 0-33.9s-24.6-9.4-33.9 0l-95 95-47-47c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l64 64c9.4 9.4 24.6 9.4 33.9 0L329 305z"/></symbol>
+	<symbol id="i-chevron-down" viewBox="0 0 512 512"><path d="M233.4 406.6c12.5 12.5 32.8 12.5 45.3 0l192-192c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 338.7 86.6 169.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l192 192z"/></symbol>
+	<symbol id="i-cloud" viewBox="0 0 640 512"><path d="M0 336c0 79.5 64.5 144 144 144H512c70.7 0 128-57.3 128-128c0-61.9-44-113.6-102.4-125.4c4.1-10.7 6.4-22.4 6.4-34.6c0-53-43-96-96-96c-19.7 0-38.1 6-53.3 16.2C367 64.2 315.3 32 256 32C167.6 32 96 103.6 96 192c0 2.7 .1 5.4 .2 8.1C40.2 219.8 0 273.2 0 336z"/></symbol>
+	<symbol id="i-database" viewBox="0 0 448 512"><path d="M448 80v48c0 44.2-100.3 80-224 80S0 172.2 0 128V80C0 35.8 100.3 0 224 0S448 35.8 448 80zM393.2 214.7c20.8-7.4 39.9-16.9 54.8-28.6V288c0 44.2-100.3 80-224 80S0 332.2 0 288V186.1c14.9 11.8 34 21.2 54.8 28.6C99.7 230.7 159.5 240 224 240s124.3-9.3 169.2-25.3zM0 346.1c14.9 11.8 34 21.2 54.8 28.6C99.7 390.7 159.5 400 224 400s124.3-9.3 169.2-25.3c20.8-7.4 39.9-16.9 54.8-28.6V432c0 44.2-100.3 80-224 80S0 476.2 0 432V346.1z"/></symbol>
+	<symbol id="i-diagram-project" viewBox="0 0 576 512"><path d="M0 80C0 53.5 21.5 32 48 32h96c26.5 0 48 21.5 48 48V96H384V80c0-26.5 21.5-48 48-48h96c26.5 0 48 21.5 48 48v96c0 26.5-21.5 48-48 48H432c-26.5 0-48-21.5-48-48V160H192v16c0 1.7-.1 3.4-.3 5L272 288h96c26.5 0 48 21.5 48 48v96c0 26.5-21.5 48-48 48H272c-26.5 0-48-21.5-48-48V336c0-1.7 .1-3.4 .3-5L144 224H48c-26.5 0-48-21.5-48-48V80z"/></symbol>
+	<symbol id="i-download" viewBox="0 0 512 512"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64zm368 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z"/></symbol>
+	<symbol id="i-envelope" viewBox="0 0 512 512"><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4L236.8 313.6c11.4 8.5 27 8.5 38.4 0L492.8 150.4c12.1-9.1 19.2-23.3 19.2-38.4c0-26.5-21.5-48-48-48H48zM0 176V384c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V176L294.4 339.2c-22.8 17.1-54 17.1-76.8 0L0 176z"/></symbol>
+	<symbol id="i-file-arrow-down" viewBox="0 0 384 512"><path d="M64 0C28.7 0 0 28.7 0 64V448c0 35.3 28.7 64 64 64H320c35.3 0 64-28.7 64-64V160H256c-17.7 0-32-14.3-32-32V0H64zM256 0V128H384L256 0zM216 232V334.1l31-31c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-72 72c-9.4 9.4-24.6 9.4-33.9 0l-72-72c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l31 31V232c0-13.3 10.7-24 24-24s24 10.7 24 24z"/></symbol>
+	<symbol id="i-github" viewBox="0 0 496 512"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></symbol>
+	<symbol id="i-headphones" viewBox="0 0 512 512"><path d="M256 80C149.9 80 62.4 159.4 49.6 262c9.4-3.8 19.6-6 30.4-6c26.5 0 48 21.5 48 48V432c0 26.5-21.5 48-48 48c-44.2 0-80-35.8-80-80V384 336 288C0 146.6 114.6 32 256 32s256 114.6 256 256v48 48 16c0 44.2-35.8 80-80 80c-26.5 0-48-21.5-48-48V304c0-26.5 21.5-48 48-48c10.8 0 21 2.1 30.4 6C449.6 159.4 362.1 80 256 80z"/></symbol>
+	<symbol id="i-java" viewBox="0 0 384 512"><path d="M277.74 312.9c9.8-6.7 23.4-12.5 23.4-12.5s-38.7 7-77.2 10.2c-47.1 3.9-97.7 4.7-123.1 1.3-60.1-8 33-30.1 33-30.1s-36.1-2.4-80.6 19c-52.5 25.4 130 37 224.5 12.1zm-85.4-32.1c-19-42.7-83.1-80.2 0-145.8C296 53.2 242.84 0 242.84 0c21.5 84.5-75.6 110.1-110.7 162.6-23.9 35.9 11.7 74.4 60.2 118.2zm114.6-176.2c.1 0-175.2 43.8-91.5 140.2 24.7 28.4-6.5 54-6.5 54s62.7-32.4 33.9-72.9c-26.9-37.8-47.5-56.6 64.1-121.3zm-6.1 270.5a12.19 12.19 0 0 1-2 2.6c128.3-33.7 81.1-118.9 19.8-97.3a17.33 17.33 0 0 0-8.2 6.3 70.45 70.45 0 0 1 11-3c31-6.5 75.5 41.5-20.6 91.4zM348 437.4s14.5 11.9-15.9 21.2c-57.9 17.5-240.8 22.8-291.6.7-18.3-7.9 16-19 26.8-21.3 11.2-2.4 17.7-2 17.7-2-20.3-14.3-131.3 28.1-56.4 40.2C232.84 509.4 401 461.3 348 437.4zM124.44 396c-78.7 22 47.9 67.4 148.1 24.5a185.89 185.89 0 0 1-28.2-13.8c-44.7 8.5-65.4 9.1-106 4.5-33.5-3.8-13.9-15.2-13.9-15.2zm179.8 97.2c-78.7 14.8-175.8 13.1-233.3 3.6 0-.1 11.8 9.7 72.4 13.6 92.2 5.9 233.8-3.3 237.1-46.9 0 0-6.4 16.5-76.2 29.7zM260.64 353c-59.2 11.4-93.5 11.1-136.8 6.6-33.5-3.5-11.6-19.7-11.6-19.7-86.8 28.8 48.2 61.4 169.5 25.9a60.37 60.37 0 0 1-21.1-12.8z"/></symbol>
+	<symbol id="i-laptop-code" viewBox="0 0 640 512"><path d="M64 96c0-35.3 28.7-64 64-64H512c35.3 0 64 28.7 64 64V352H512V96H128V352H64V96zM0 403.2C0 392.6 8.6 384 19.2 384H620.8c10.6 0 19.2 8.6 19.2 19.2c0 42.4-34.4 76.8-76.8 76.8H76.8C34.4 480 0 445.6 0 403.2zM281 209l-31 31 31 31c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-48-48c-9.4-9.4-9.4-24.6 0-33.9l48-48c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9zM393 175l48 48c9.4 9.4 9.4 24.6 0 33.9l-48 48c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l31-31-31-31c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0z"/></symbol>
+	<symbol id="i-leaf" viewBox="0 0 512 512"><path d="M272 96c-78.6 0-145.1 51.5-167.7 122.5c33.6-17 71.5-26.5 111.7-26.5h88c8.8 0 16 7.2 16 16s-7.2 16-16 16H288 216s0 0 0 0c-16.6 0-32.7 1.9-48.3 5.4c-25.9 5.9-49.9 16.4-71.4 30.7c0 0 0 0 0 0C38.3 298.8 0 364.9 0 440v16c0 13.3 10.7 24 24 24s24-10.7 24-24V440c0-48.7 20.7-92.5 53.8-123.2C121.6 392.3 190.3 448 272 448l1 0c132.1-.7 239-130.9 239-291.4c0-42.6-7.5-83.1-21.1-119.6c-2.6-6.9-12.7-6.6-16.2-.1C455.9 72.1 418.7 96 376 96L272 96z"/></symbol>
+	<symbol id="i-linkedin-in" viewBox="0 0 448 512"><path d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z"/></symbol>
+	<symbol id="i-list" viewBox="0 0 512 512"><path d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V232c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V392c0-13.3-10.7-24-24-24H40z"/></symbol>
+	<symbol id="i-location-dot" viewBox="0 0 384 512"><path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 128a64 64 0 1 1 0 128 64 64 0 1 1 0-128z"/></symbol>
+	<symbol id="i-lock" viewBox="0 0 448 512"><path d="M144 144v48H304V144c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192V144C80 64.5 144.5 0 224 0s144 64.5 144 144v48h16c35.3 0 64 28.7 64 64V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V256c0-35.3 28.7-64 64-64H80z"/></symbol>
+	<symbol id="i-magnifying-glass" viewBox="0 0 512 512"><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/></symbol>
+	<symbol id="i-moon" viewBox="0 0 384 512"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></symbol>
+	<symbol id="i-paper-plane" viewBox="0 0 512 512"><path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480V396.4c0-4 1.5-7.8 4.2-10.7L331.8 202.8c5.8-6.3 5.6-16-.4-22s-15.7-6.4-22-.7L106 360.8 17.7 316.6C7.1 311.3 .3 300.7 0 288.9s5.9-22.8 16.1-28.7l448-256c10.7-6.1 23.9-5.5 34 1.4z"/></symbol>
+	<symbol id="i-phone" viewBox="0 0 512 512"><path d="M164.9 24.6c-7.7-18.6-28-28.5-47.4-23.2l-88 24C12.1 30.2 0 46 0 64C0 311.4 200.6 512 448 512c18 0 33.8-12.1 38.6-29.5l24-88c5.3-19.4-4.6-39.7-23.2-47.4l-96-40c-16.3-6.8-35.2-2.1-46.3 11.6L304.7 368C234.3 334.7 177.3 277.7 144 207.3L193.3 167c13.7-11.2 18.4-30 11.6-46.3l-40-96z"/></symbol>
+	<symbol id="i-react" viewBox="0 0 512 512"><path d="M418.2 177.2c-5.4-1.8-10.8-3.5-16.2-5.1.9-3.7 1.7-7.4 2.5-11.1 12.3-59.6 4.2-107.5-23.1-123.3-26.3-15.1-69.2.6-112.6 38.4-4.3 3.7-8.5 7.6-12.5 11.5-2.7-2.6-5.5-5.2-8.3-7.7-45.5-40.4-91.1-57.4-118.4-41.5-26.2 15.2-34 60.3-23 116.7 1.1 5.6 2.3 11.1 3.7 16.7-6.4 1.8-12.7 3.8-18.6 5.9C38.3 196.2 0 225.4 0 255.6c0 31.2 40.8 62.5 96.3 81.5 4.5 1.5 9 3 13.6 4.3-1.5 6-2.8 11.9-4 18-10.5 55.5-2.3 99.5 23.9 114.6 27 15.6 72.4-.4 116.6-39.1 3.5-3.1 7-6.3 10.5-9.7 4.4 4.3 9 8.4 13.6 12.4 42.8 36.8 85.1 51.7 111.2 36.6 27-15.6 35.8-62.9 24.4-120.5-.9-4.4-1.9-8.9-3-13.5 3.2-.9 6.3-1.9 9.4-2.9 57.7-19.1 99.5-50 99.5-81.7 0-30.3-39.4-59.7-93.8-78.4zM282.9 92.3c37.2-32.4 71.9-45.1 87.7-36 16.9 9.7 23.4 48.9 12.8 100.4-.7 3.4-1.4 6.7-2.3 10-22.2-5-44.7-8.6-67.3-10.6-13-18.6-27.2-36.4-42.6-53.1 3.9-3.7 7.7-7.2 11.7-10.7zM167.2 307.5c5.1 8.7 10.3 17.4 15.8 25.9-15.6-1.7-31.1-4.2-46.4-7.5 4.4-14.4 9.9-29.3 16.3-44.5 4.6 8.8 9.3 17.5 14.3 26.1zm-30.3-120.3c14.4-3.2 29.7-5.8 45.6-7.8-5.3 8.3-10.5 16.8-15.4 25.4-4.9 8.5-9.7 17.2-14.2 26-6.3-14.9-11.6-29.5-16-43.6zm27.4 68.9c6.6-13.8 13.8-27.3 21.4-40.6s15.8-26.2 24.4-38.9c15-1.1 30.3-1.7 45.9-1.7s31 .6 45.9 1.7c8.5 12.6 16.6 25.5 24.3 38.7s14.9 26.7 21.7 40.4c-6.7 13.8-13.9 27.4-21.6 40.8-7.6 13.3-15.7 26.2-24.2 39-14.9 1.1-30.4 1.6-46.1 1.6s-30.9-.5-45.6-1.4c-8.7-12.7-16.9-25.7-24.6-39s-14.8-26.8-21.5-40.6zm180.6 51.2c5.1-8.8 9.9-17.7 14.6-26.7 6.4 14.5 12 29.2 16.9 44.3-15.5 3.5-31.2 6.2-47 8 5.4-8.4 10.5-17 15.5-25.6zm14.4-76.5c-4.7-8.8-9.5-17.6-14.5-26.2-4.9-8.5-10-16.9-15.3-25.2 16.1 2 31.5 4.7 45.9 8-4.6 14.8-10 29.2-16.1 43.4zM256.2 118.3c10.5 11.4 20.4 23.4 29.6 35.8-19.8-.9-39.7-.9-59.5 0 9.8-12.9 19.9-24.9 29.9-35.8zM140.2 57c16.8-9.8 54.1 4.2 93.4 39 2.5 2.2 5 4.6 7.6 7-15.5 16.7-29.8 34.5-42.9 53.1-22.6 2-45 5.5-67.2 10.4-1.3-5.1-2.4-10.3-3.5-15.5-9.4-48.4-3.2-84.9 12.6-94zm-24.5 263.6c-4.2-1.2-8.3-2.5-12.4-3.9-21.3-6.7-45.5-17.3-63-31.2-10.1-7-16.9-17.8-18.8-29.9 0-18.3 31.6-41.7 77.2-57.6 5.7-2 11.5-3.8 17.3-5.5 6.8 21.7 15 43 24.5 63.6-9.6 20.9-17.9 42.5-24.8 64.5zm116.6 98c-16.5 15.1-35.6 27.1-56.4 35.3-11.1 5.3-23.9 5.8-35.3 1.3-15.9-9.2-22.5-44.5-13.5-92 1.1-5.6 2.3-11.2 3.7-16.7 22.4 4.8 45 8.1 67.9 9.8 13.2 18.7 27.7 36.6 43.2 53.4-3.2 3.1-6.4 6.1-9.6 8.9zm24.5-24.3c-10.2-11-20.4-23.2-30.3-36.3 9.6.4 19.5.6 29.5.6 10.3 0 20.4-.2 30.4-.7-9.2 12.7-19.1 24.8-29.6 36.4zm130.7 30c-.9 12.2-6.9 23.6-16.5 31.3-15.9 9.2-49.8-2.8-86.4-34.2-4.2-3.6-8.4-7.5-12.7-11.5 15.3-16.9 29.4-34.8 42.2-53.6 22.9-1.9 45.7-5.4 68.2-10.5 1 4.1 1.9 8.2 2.7 12.2 4.9 21.6 5.7 44.1 2.5 66.3zm18.2-107.5c-2.8.9-5.6 1.8-8.5 2.6-7-21.8-15.6-43.1-25.5-63.8 9.6-20.4 17.7-41.4 24.5-62.9 5.2 1.5 10.2 3.1 15 4.7 46.6 16 79.3 39.8 79.3 58 0 19.6-34.9 44.9-84.8 61.4zm-149.7-15c25.3 0 45.8-20.5 45.8-45.8s-20.5-45.8-45.8-45.8c-25.3 0-45.8 20.5-45.8 45.8s20.5 45.8 45.8 45.8z"/></symbol>
+	<symbol id="i-scissors" viewBox="0 0 512 512"><path d="M256 192l-39.5-39.5c4.9-12.6 7.5-26.2 7.5-40.5C224 50.1 173.9 0 112 0S0 50.1 0 112s50.1 112 112 112c14.3 0 27.9-2.7 40.5-7.5L192 256l-39.5 39.5c-12.6-4.9-26.2-7.5-40.5-7.5C50.1 288 0 338.1 0 400s50.1 112 112 112s112-50.1 112-112c0-14.3-2.7-27.9-7.5-40.5L499.2 76.8c7.1-7.1 7.1-18.5 0-25.6c-28.3-28.3-74.1-28.3-102.4 0L256 192zm22.6 150.6L396.8 460.8c28.3 28.3 74.1 28.3 102.4 0c7.1-7.1 7.1-18.5 0-25.6L342.6 278.6l-64 64zM64 112a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm48 240a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></symbol>
+	<symbol id="i-shield-halved" viewBox="0 0 512 512"><path d="M256 0c4.6 0 9.2 1 13.4 2.9L457.7 82.8c22 9.3 38.4 31 38.3 57.2c-.5 99.2-41.3 280.7-213.6 363.2c-16.7 8-36.1 8-52.8 0C57.3 420.7 16.5 239.2 16 140c-.1-26.2 16.3-47.9 38.3-57.2L242.7 2.9C246.8 1 251.4 0 256 0zm0 66.8V444.8C394 378 431.1 230.1 432 141.4L256 66.8l0 0z"/></symbol>
+	<symbol id="i-sun" viewBox="0 0 512 512"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></symbol>
+	<symbol id="i-user-doctor" viewBox="0 0 448 512"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-96 55.2C54 332.9 0 401.3 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7c0-81-54-149.4-128-171.1V362c27.6 7.1 48 32.2 48 62v40c0 8.8-7.2 16-16 16H336c-8.8 0-16-7.2-16-16s7.2-16 16-16V424c0-17.7-14.3-32-32-32s-32 14.3-32 32v24c8.8 0 16 7.2 16 16s-7.2 16-16 16H256c-8.8 0-16-7.2-16-16V424c0-29.8 20.4-54.9 48-62V304.9c-6-.6-12.1-.9-18.3-.9H178.3c-6.2 0-12.3 .3-18.3 .9v65.4c23.1 6.9 40 28.3 40 53.7c0 30.9-25.1 56-56 56s-56-25.1-56-56c0-25.4 16.9-46.8 40-53.7V311.2zM144 448a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></symbol>
+	</svg>
 	<div class="preloader" aria-hidden="true">
 		<div class="preloader-mark"><span>S</span><span>R</span></div>
 		<div class="preloader-bar"><span></span></div>
 	</div>
 	<div class="scroll-progress" aria-hidden="true"></div>
-	<button type="button" class="back-to-top" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
+	<button type="button" class="back-to-top" aria-label="Back to top"><i class="fa-solid fa-arrow-up" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-arrow-up"></use></svg></i></button>
 	<nav class="mobile-cta" aria-label="Quick contact">
-		<a href="tel:+919713530572"><i class="fa-solid fa-phone"></i><span>Call</span></a>
-		<a href="mailto:shivam.shivsingh214@gmail.com"><i class="fa-solid fa-envelope"></i><span>Email</span></a>
-		<a class="accent" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf"><i class="fa-solid fa-file-arrow-down"></i><span>Resume</span></a>
+		<a href="tel:+919713530572"><i class="fa-solid fa-phone" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-phone"></use></svg></i><span>Call</span></a>
+		<a href="mailto:shivam.shivsingh214@gmail.com"><i class="fa-solid fa-envelope" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-envelope"></use></svg></i><span>Email</span></a>
+		<a class="accent" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-file-arrow-down"></use></svg></i><span>Resume</span></a>
 	</nav>
 	<div id="colorlib-page">
 		<div class="container-wrap">
@@ -96,14 +120,14 @@
 				</div>
 			</nav>
 			<div class="nav-actions">
-				<button type="button" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"></i><i class="fa-solid fa-sun" aria-hidden="true"></i></button>
-				<a class="nav-resume" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Resume <i class="fa-solid fa-download"></i></a>
+				<button type="button" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false"><i class="fa-solid fa-moon" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-moon"></use></svg></i><i class="fa-solid fa-sun" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-sun"></use></svg></i></button>
+				<a class="nav-resume" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Resume <i class="fa-solid fa-download" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-download"></use></svg></i></a>
 			</div>
 			<div class="nav-overlay-footer">
 				<div class="nav-social">
-					<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-					<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
-					<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+					<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-linkedin-in"></use></svg></i></a>
+					<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i></a>
+					<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-envelope"></use></svg></i></a>
 				</div>
 				<p>Java Backend Developer · Bengaluru</p>
 			</div>
@@ -119,23 +143,23 @@
 						<h2 class="typing-line">I work as a <span class="typed" data-words="Java Backend Developer|Spring Boot Engineer|Microservices Developer|Kafka &amp; AWS Developer"></span><span class="caret" aria-hidden="true"></span></h2>
 						<p class="hero-intro">3.8+ years building secure, scalable microservices for healthcare and digital banking products with Spring Boot, Kafka and AWS.</p>
 						<div class="hero-cta">
-							<a class="btn-x btn-x-primary" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Download CV <i class="fa-solid fa-download"></i></a>
-							<a class="btn-x btn-x-ghost" href="#" data-goto="contact">Contact me <i class="fa-solid fa-arrow-right"></i></a>
+							<a class="btn-x btn-x-primary" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Download CV <i class="fa-solid fa-download" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-download"></use></svg></i></a>
+							<a class="btn-x btn-x-ghost" href="#" data-goto="contact">Contact me <i class="fa-solid fa-arrow-right" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-arrow-right"></use></svg></i></a>
 						</div>
 						<div class="hero-socials">
-							<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-							<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
-							<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-							<a class="hero-link" href="https://drive.google.com/file/d/1pofZyjxAQHW0bbbBuHHgAU4eGqBZ-UU0/view?usp=sharing" target="_blank" rel="noopener">Cover letter <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+							<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-linkedin-in"></use></svg></i></a>
+							<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i></a>
+							<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-envelope"></use></svg></i></a>
+							<a class="hero-link" href="https://drive.google.com/file/d/1pofZyjxAQHW0bbbBuHHgAU4eGqBZ-UU0/view?usp=sharing" target="_blank" rel="noopener">Cover letter <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a>
 						</div>
 					</div>
-					<div class="hero-photo" data-photos="images/hero-2.jpg, images/hero-3.jpg, images/hero-4.jpg">
+					<div class="hero-photo" data-photos="images/hero-2.webp, images/hero-3.webp, images/hero-4.webp">
 						<div class="photo-glow" aria-hidden="true"></div>
-						<div class="photo-frame"><div class="photo-stack"><img class="photo-slide is-active" src="images/hero-1.jpg" alt="Shivam Rajak" width="800" height="864" fetchpriority="high"></div></div>
-						<span class="float-chip chip1"><i class="fa-brands fa-java"></i> Java 8+</span>
-						<span class="float-chip chip2"><i class="fa-solid fa-leaf"></i> Spring Boot</span>
-						<span class="float-chip chip3"><i class="fa-solid fa-bolt"></i> Kafka</span>
-						<span class="float-chip chip4"><i class="fa-brands fa-aws"></i> AWS</span>
+						<div class="photo-frame"><div class="photo-stack"><img class="photo-slide is-active" src="images/hero-1.webp" alt="Shivam Rajak" width="800" height="864" fetchpriority="high"></div></div>
+						<span class="float-chip chip1"><i class="fa-brands fa-java" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-java"></use></svg></i> Java 8+</span>
+						<span class="float-chip chip2"><i class="fa-solid fa-leaf" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-leaf"></use></svg></i> Spring Boot</span>
+						<span class="float-chip chip3"><i class="fa-solid fa-bolt" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-bolt"></use></svg></i> Kafka</span>
+						<span class="float-chip chip4"><i class="fa-brands fa-aws" aria-hidden="true"><svg class="ic" viewBox="0 0 640 512"><use href="#i-aws"></use></svg></i> AWS</span>
 					</div>
 				</div>
 				<p class="hero-status" aria-hidden="true"><span class="pulse-dot"></span><span>health <b>UP</b></span><span class="sep">·</span><span class="js-last">GET /patients/42 200 · 18 ms</span><span class="sep">·</span><span class="js-served">0 requests served</span></p>
@@ -210,12 +234,12 @@
 									<div class="about-desc">
 										<h4 class="sub-heading">Certifications</h4>
 										<ul class="cert-list" data-stagger>
-											<li><b>Full Stack Software Developer</b> – Java, HTML, CSS, Spring Boot and MySQL, KodNest Institute <a href="https://drive.google.com/file/d/1Qn0mOOie3IPIDo7fzbCSbkpMjTwpjlpO/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-											<li><b>Software Development Internship</b> – LeopardRuns Innovation &amp; Technology <a href="https://drive.google.com/file/d/1bVpuI6yQLIcb3yuNs0oKOT9bSK3BkhMT/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-											<li><b>Career Essentials in Software Development</b> – Microsoft and LinkedIn Learning <a href="https://drive.google.com/file/d/1EXK363TTbzHOg7F4XZWb8V7eW-IznAep/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-											<li><b>Responsive Web Design</b> – freeCodeCamp <a href="https://drive.google.com/file/d/1cnvS1SJuu7DRh9GPdgy7Bsm04JagX7C-/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-											<li><b>Java</b> – HackerRank <a href="https://www.hackerrank.com/certificates/84e5737009e6" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
-											<li><b>SQL (Basic)</b> – HackerRank <a href="https://www.hackerrank.com/certificates/85351c20ee8a" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+											<li><b>Full Stack Software Developer</b> – Java, HTML, CSS, Spring Boot and MySQL, KodNest Institute <a href="https://drive.google.com/file/d/1Qn0mOOie3IPIDo7fzbCSbkpMjTwpjlpO/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
+											<li><b>Software Development Internship</b> – LeopardRuns Innovation &amp; Technology <a href="https://drive.google.com/file/d/1bVpuI6yQLIcb3yuNs0oKOT9bSK3BkhMT/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
+											<li><b>Career Essentials in Software Development</b> – Microsoft and LinkedIn Learning <a href="https://drive.google.com/file/d/1EXK363TTbzHOg7F4XZWb8V7eW-IznAep/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
+											<li><b>Responsive Web Design</b> – freeCodeCamp <a href="https://drive.google.com/file/d/1cnvS1SJuu7DRh9GPdgy7Bsm04JagX7C-/view?usp=sharing" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
+											<li><b>Java</b> – HackerRank <a href="https://www.hackerrank.com/certificates/84e5737009e6" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
+											<li><b>SQL (Basic)</b> – HackerRank <a href="https://www.hackerrank.com/certificates/85351c20ee8a" target="_blank" rel="noopener" aria-label="View certificate"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-arrow-up-right-from-square"></use></svg></i></a></li>
 										</ul>
 
 										<h4 class="sub-heading">My Values</h4>
@@ -242,7 +266,7 @@
 					<div class="row row-pt-md services-grid">
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-1">
-								<span class="icon"><i class="fa-brands fa-java"></i></span>
+								<span class="icon"><i class="fa-brands fa-java" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-java"></use></svg></i></span>
 								<div class="desc">
 									<h3>Backend Development</h3>
 									<p>Scalable backend services in Java 8+, Spring Boot, Spring MVC, Hibernate and JPA for high-load applications.</p>
@@ -251,7 +275,7 @@
 						</div>
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-2">
-								<span class="icon"><i class="fa-solid fa-diagram-project"></i></span>
+								<span class="icon"><i class="fa-solid fa-diagram-project" aria-hidden="true"><svg class="ic" viewBox="0 0 576 512"><use href="#i-diagram-project"></use></svg></i></span>
 								<div class="desc">
 									<h3>Microservices</h3>
 									<p>API Gateway, Eureka service discovery, Feign Client and Resilience4j circuit breakers for fault-tolerant systems.</p>
@@ -260,7 +284,7 @@
 						</div>
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-3">
-								<span class="icon"><i class="fa-solid fa-shield-halved"></i></span>
+								<span class="icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-shield-halved"></use></svg></i></span>
 								<div class="desc">
 									<h3>Secure REST APIs</h3>
 									<p>RESTful APIs for web and mobile, secured with Spring Security, JWT and role-based access control.</p>
@@ -269,7 +293,7 @@
 						</div>
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-4">
-								<span class="icon"><i class="fa-solid fa-bolt"></i></span>
+								<span class="icon"><i class="fa-solid fa-bolt" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-bolt"></use></svg></i></span>
 								<div class="desc">
 									<h3>Event-Driven Systems</h3>
 									<p>Asynchronous communication with Apache Kafka and caching with Redis for faster, more efficient services.</p>
@@ -278,7 +302,7 @@
 						</div>
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-5">
-								<span class="icon"><i class="fa-solid fa-database"></i></span>
+								<span class="icon"><i class="fa-solid fa-database" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-database"></use></svg></i></span>
 								<div class="desc">
 									<h3>Database Design</h3>
 									<p>Relational design, indexing, JPQL and query optimization on MySQL and PostgreSQL.</p>
@@ -287,7 +311,7 @@
 						</div>
 						<div class="col-md-4 col-sm-6 text-center animate-box">
 							<div class="services color-6">
-								<span class="icon"><i class="fa-solid fa-cloud"></i></span>
+								<span class="icon"><i class="fa-solid fa-cloud" aria-hidden="true"><svg class="ic" viewBox="0 0 640 512"><use href="#i-cloud"></use></svg></i></span>
 								<div class="desc">
 									<h3>Cloud &amp; DevOps</h3>
 									<p>Dockerized deployments on AWS (EC2, S3, RDS, EKS) with Kubernetes, Jenkins CI/CD and Terraform.</p>
@@ -361,7 +385,7 @@
 					          <article class="timeline-entry animate-box" data-animate-effect="fadeInRight">
 					            <div class="timeline-entry-inner">
 					               <div class="timeline-icon color-2">
-					                  <i class="fa-solid fa-laptop-code"></i>
+					                  <i class="fa-solid fa-laptop-code" aria-hidden="true"><svg class="ic" viewBox="0 0 640 512"><use href="#i-laptop-code"></use></svg></i>
 					               </div>
 					               <div class="timeline-label">
 					               	<h2>Java Backend Developer | Vigoursoft <span>2.4 years</span></h2>
@@ -385,7 +409,7 @@
 					          <article class="timeline-entry animate-box" data-animate-effect="fadeInLeft">
 					            <div class="timeline-entry-inner">
 					               <div class="timeline-icon color-5">
-					                  <i class="fa-solid fa-building-columns"></i>
+					                  <i class="fa-solid fa-building-columns" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-building-columns"></use></svg></i>
 					               </div>
 					               <div class="timeline-label">
 					               	<h2>Java Developer | Airtel <span>1.6 years</span></h2>
@@ -440,10 +464,10 @@
 								<div class="project-cover cover-doc" aria-hidden="true">
 									<span class="cover-grid"></span>
 									<svg class="cover-ecg" viewBox="0 0 600 60" preserveAspectRatio="none"><polyline points="0,30 230,30 248,30 262,8 280,52 296,16 310,30 600,30"/></svg>
-									<span class="cover-icon"><i class="fa-solid fa-user-doctor"></i></span>
-									<span class="cover-pill p1"><i class="fa-solid fa-calendar-check"></i> Appointments</span>
-									<span class="cover-pill p2"><i class="fa-solid fa-lock"></i> JWT + RBAC</span>
-									<span class="cover-pill p3"><i class="fa-solid fa-bolt"></i> Kafka events</span>
+									<span class="cover-icon"><i class="fa-solid fa-user-doctor" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-user-doctor"></use></svg></i></span>
+									<span class="cover-pill p1"><i class="fa-solid fa-calendar-check" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-calendar-check"></use></svg></i> Appointments</span>
+									<span class="cover-pill p2"><i class="fa-solid fa-lock" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-lock"></use></svg></i> JWT + RBAC</span>
+									<span class="cover-pill p3"><i class="fa-solid fa-bolt" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-bolt"></use></svg></i> Kafka events</span>
 								</div>
 								<span class="project-tag">Professional · Vigoursoft</span>
 								<h3>DocConnect – Doctor Appointment Management System</h3>
@@ -461,9 +485,9 @@
 								<div class="project-cover cover-tune" aria-hidden="true">
 									<span class="cover-grid"></span>
 									<span class="cover-eq"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
-									<span class="cover-icon"><i class="fa-solid fa-headphones"></i></span>
-									<span class="cover-pill p1"><i class="fa-solid fa-list"></i> Playlists</span>
-									<span class="cover-pill p2"><i class="fa-solid fa-magnifying-glass"></i> Advanced search</span>
+									<span class="cover-icon"><i class="fa-solid fa-headphones" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-headphones"></use></svg></i></span>
+									<span class="cover-pill p1"><i class="fa-solid fa-list" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-list"></use></svg></i> Playlists</span>
+									<span class="cover-pill p2"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-magnifying-glass"></use></svg></i> Advanced search</span>
 								</div>
 								<span class="project-tag">Personal project</span>
 								<h3>TuneHub Web Application</h3>
@@ -472,16 +496,16 @@
 									<li>Advanced search, playlist management and integrated payment features.</li>
 								</ul>
 								<div class="chips small" data-stagger><span>Java</span><span>Spring Boot</span><span>MySQL</span><span>HTML</span><span>CSS</span><span>JavaScript</span></div>
-								<p class="project-links"><a href="https://github.com/ShivamRajak9/TuneHubApplicationN" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> View code</a></p>
+								<p class="project-links"><a href="https://github.com/ShivamRajak9/TuneHubApplicationN" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i> View code</a></p>
 							</div>
 						</div>
 						<div class="col-md-6 animate-box" data-animate-effect="fadeInRight">
 							<div class="project-card">
 								<div class="project-cover cover-barber" aria-hidden="true">
 									<span class="cover-stripes"></span>
-									<span class="cover-icon"><i class="fa-solid fa-scissors"></i></span>
-									<span class="cover-pill p1"><i class="fa-regular fa-calendar"></i> Book a slot</span>
-									<span class="cover-pill p2"><i class="fa-brands fa-react"></i> React</span>
+									<span class="cover-icon"><i class="fa-solid fa-scissors" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-scissors"></use></svg></i></span>
+									<span class="cover-pill p1"><i class="fa-regular fa-calendar" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-calendar"></use></svg></i> Book a slot</span>
+									<span class="cover-pill p2"><i class="fa-brands fa-react" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-react"></use></svg></i> React</span>
 								</div>
 								<span class="project-tag">Personal project</span>
 								<h3>City Barber</h3>
@@ -490,7 +514,7 @@
 									<li>Customers can browse services, pick a barber and schedule appointments.</li>
 								</ul>
 								<div class="chips small" data-stagger><span>React</span><span>JavaScript</span><span>Tailwind CSS</span></div>
-								<p class="project-links"><a href="https://github.com/ShivamRajak9/CityBarber" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> View code</a> <a href="https://drive.google.com/file/d/1vKFeG_v-P3hmBqtl8p_oca4cP6yDp882/view?usp=sharing" target="_blank" rel="noopener"><i class="fa-solid fa-award"></i> Certificate</a></p>
+								<p class="project-links"><a href="https://github.com/ShivamRajak9/CityBarber" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i> View code</a> <a href="https://drive.google.com/file/d/1vKFeG_v-P3hmBqtl8p_oca4cP6yDp882/view?usp=sharing" target="_blank" rel="noopener"><i class="fa-solid fa-award" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-award"></use></svg></i> Certificate</a></p>
 							</div>
 						</div>
 					</div>
@@ -566,37 +590,37 @@
 					<div class="row contact-grid">
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<a class="contact-card" href="mailto:shivam.shivsingh214@gmail.com?subject=Hello%20Shivam">
-								<i class="fa-solid fa-envelope"></i>
+								<i class="fa-solid fa-envelope" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-envelope"></use></svg></i>
 								<span><small>Email</small>shivam.shivsingh214@gmail.com</span>
 							</a>
 						</div>
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<a class="contact-card" href="tel:+919713530572">
-								<i class="fa-solid fa-phone"></i>
+								<i class="fa-solid fa-phone" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-phone"></use></svg></i>
 								<span><small>Phone</small>+91 97135 30572</span>
 							</a>
 						</div>
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<a class="contact-card" href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener">
-								<i class="fa-brands fa-linkedin-in"></i>
+								<i class="fa-brands fa-linkedin-in" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-linkedin-in"></use></svg></i>
 								<span><small>LinkedIn</small>linkedin.com/in/shivam700</span>
 							</a>
 						</div>
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<a class="contact-card" href="https://github.com/ShivamRajak9" target="_blank" rel="noopener">
-								<i class="fa-brands fa-github"></i>
+								<i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i>
 								<span><small>GitHub</small>github.com/ShivamRajak9</span>
 							</a>
 						</div>
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<div class="contact-card">
-								<i class="fa-solid fa-location-dot"></i>
+								<i class="fa-solid fa-location-dot" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-location-dot"></use></svg></i>
 								<span><small>Location</small>Bengaluru, India</span>
 							</div>
 						</div>
 						<div class="col-sm-6 animate-box" data-animate-effect="fadeInLeft">
 							<a class="contact-card accent" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">
-								<i class="fa-solid fa-file-arrow-down"></i>
+								<i class="fa-solid fa-file-arrow-down" aria-hidden="true"><svg class="ic" viewBox="0 0 384 512"><use href="#i-file-arrow-down"></use></svg></i>
 								<span><small>Resume</small>Download PDF</span>
 							</a>
 						</div>
@@ -612,9 +636,9 @@
 					<h2 class="cta-title">Let's build something <span class="grad-text">great together</span></h2>
 					<p>Need a backend developer who builds reliable, scalable services with Java and Spring Boot? I'd love to hear from you.</p>
 					<div class="hero-cta">
-						<a class="btn-x btn-x-primary" href="mailto:shivam.shivsingh214@gmail.com?subject=Hello%20Shivam">Say hello <i class="fa-solid fa-paper-plane"></i></a>
-						<a class="btn-x btn-x-ghost" href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener">LinkedIn <i class="fa-brands fa-linkedin-in"></i></a>
-						<a class="btn-x btn-x-ghost" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Download CV <i class="fa-solid fa-download"></i></a>
+						<a class="btn-x btn-x-primary" href="mailto:shivam.shivsingh214@gmail.com?subject=Hello%20Shivam">Say hello <i class="fa-solid fa-paper-plane" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-paper-plane"></use></svg></i></a>
+						<a class="btn-x btn-x-ghost" href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener">LinkedIn <i class="fa-brands fa-linkedin-in" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-linkedin-in"></use></svg></i></a>
+						<a class="btn-x btn-x-ghost" href="Resume/Shivam-Rajak-Resume.pdf" download="Shivam-Rajak-Resume.pdf">Download CV <i class="fa-solid fa-download" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-download"></use></svg></i></a>
 					</div>
 				</div>
 			</section>
@@ -629,9 +653,9 @@
 						<a href="#" data-goto="contact">Contact</a>
 					</nav>
 					<div class="footer-social">
-						<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
-						<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
-						<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+						<a href="https://www.linkedin.com/in/shivam700/" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" aria-hidden="true"><svg class="ic" viewBox="0 0 448 512"><use href="#i-linkedin-in"></use></svg></i></a>
+						<a href="https://github.com/ShivamRajak9" target="_blank" rel="noopener" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true"><svg class="ic" viewBox="0 0 496 512"><use href="#i-github"></use></svg></i></a>
+						<a href="mailto:shivam.shivsingh214@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-envelope"></use></svg></i></a>
 					</div>
 				</div>
 				<div class="footer-copy">
@@ -644,18 +668,8 @@
 	</div><!-- end:container-wrap -->
 	</div><!-- end:colorlib-page -->
 
-	<!-- jQuery -->
-	<script src="js/jquery.min.js"></script>
-	<!-- jQuery Easing -->
-	<script src="js/jquery.easing.1.3.js"></script>
-	<!-- Bootstrap -->
-	<script src="js/bootstrap.min.js"></script>
-	<!-- Waypoints -->
-	<script src="js/jquery.waypoints.min.js"></script>
-
-	<!-- MAIN JS -->
-	<script src="js/main.js?v=6"></script>
-	<script src="js/extras.js?v=17"></script>
+	<script src="js/main.js?v=7"></script>
+	<script src="js/extras.js?v=19"></script>
 
 	</body>
 </html>

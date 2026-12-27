@@ -1,5 +1,6 @@
-// Page behaviour on top of the theme's main.js: intro screen, theme switch,
-// top bar state, scroll progress, back-to-top, mobile contact bar, typing line,
+// Page behaviour on top of main.js: intro screen, theme switch,
+// top bar state, scroll progress, back-to-top, mobile contact bar, pausing
+// animations off screen, typing line,
 // count-up stats, heading and group reveals, the experience timeline line,
 // "Show more", the hero photo slideshow, the hero service diagram, the
 // call-to-action word and silk, the About point cloud, the ripple dots,
@@ -95,33 +96,45 @@
 		}
 	}
 
+	var tlIcons = Array.prototype.map.call(tlEntries, function (en) { return en.querySelector('.timeline-icon'); });
+	var tlP = '', tlLit = [];
+
 	// The timeline line fills up to a mark 62% down the screen, and each
-	// icon lights up once the line reaches it.
-	function updateTimeline() {
+	// icon lights up once the line reaches it. This only reads the layout;
+	// onScroll writes the result after every read is done.
+	function readTimeline() {
 		if (!timeline || reduceMotion) { return; }
 		var mark = window.innerHeight * 0.62;
 		var r = timeline.getBoundingClientRect();
 		var p = (mark - (r.top + 20)) / Math.max(1, r.height - 40);
-		timeline.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(4));
-		for (var i = 0; i < tlEntries.length; i++) {
-			var icon = tlEntries[i].querySelector('.timeline-icon');
-			if (!icon) { continue; }
-			var ir = icon.getBoundingClientRect();
-			tlEntries[i].classList.toggle('is-lit', ir.top + ir.height / 2 <= mark + 1);
+		tlP = Math.max(0, Math.min(1, p)).toFixed(4);
+		for (var i = 0; i < tlIcons.length; i++) {
+			if (!tlIcons[i]) { continue; }
+			var ir = tlIcons[i].getBoundingClientRect();
+			tlLit[i] = ir.top + ir.height / 2 <= mark + 1;
+		}
+	}
+	function writeTimeline() {
+		if (!timeline || reduceMotion) { return; }
+		if (timeline.style.getPropertyValue('--p') !== tlP) { timeline.style.setProperty('--p', tlP); }
+		for (var i = 0; i < tlIcons.length; i++) {
+			if (tlIcons[i]) { tlEntries[i].classList.toggle('is-lit', tlLit[i]); }
 		}
 	}
 
 	var ticking = false;
 	function onScroll() {
 		ticking = false;
+		// Read the layout first, then write, so the browser lays out once
 		var doc = document.documentElement;
 		var max = doc.scrollHeight - doc.clientHeight;
 		var y = window.pageYOffset || doc.scrollTop;
-		if (progress) { progress.style.width = (max > 0 ? (y / max) * 100 : 0) + '%'; }
+		readTimeline();
+		if (progress) { progress.style.transform = 'scaleX(' + (max > 0 ? y / max : 0).toFixed(4) + ')'; }
 		if (toTop) { toTop.classList.toggle('is-visible', y > 500); }
 		if (mobileBar) { mobileBar.classList.toggle('is-visible', y > 300); }
 		body.classList.toggle('nav-scrolled', y > 40);
-		updateTimeline();
+		writeTimeline();
 	}
 	function requestScroll() {
 		if (!ticking) {
@@ -167,15 +180,33 @@
 		el.textContent = new Date().getFullYear();
 	});
 
+	// ---------- Looping animations rest while off screen ----------
+	// Each part of the page gets "anim-off" while it is out of view, and CSS
+	// pauses the looping animations inside it, so they cost nothing there.
+	if (hasIO) {
+		var restIO = new IntersectionObserver(function (entries) {
+			entries.forEach(function (en) {
+				en.target.classList.toggle('anim-off', !en.isIntersecting);
+			});
+		}, { rootMargin: '40px 0px' });
+		document.querySelectorAll('#colorlib-main > *').forEach(function (el) { restIO.observe(el); });
+	}
+
 	// ---------- Typing line ----------
 	var typed = document.querySelector('.typed');
 	if (typed) {
 		var words = (typed.getAttribute('data-words') || '').split('|');
+		var typedHome = typed.closest('#colorlib-main > *');
 		if (reduceMotion || words.length < 2) {
 			typed.textContent = words[0];
 		} else {
 			var w = 0, c = 0, deleting = false;
 			var tick = function () {
+				// Wait while the hero is off screen
+				if (typedHome && typedHome.classList.contains('anim-off')) {
+					setTimeout(tick, 400);
+					return;
+				}
 				var word = words[w];
 				c += deleting ? -1 : 1;
 				typed.textContent = word.slice(0, c);
@@ -259,7 +290,7 @@
 		var el = e.target;
 		if (!/^srReveal/.test(e.animationName) || !el.classList.contains('animate-box')) { return; }
 		el.classList.add('reveal-done');
-		el.classList.remove('fadeIn', 'fadeInUp', 'fadeInLeft', 'fadeInRight');
+		el.classList.remove('fadeInUp', 'fadeInLeft', 'fadeInRight');
 	});
 
 	// ---------- Groups whose items pop in one after another ----------
@@ -292,7 +323,7 @@
 		btn.className = 'show-more';
 		var label = function () {
 			var open = !list.classList.contains('is-collapsed');
-			btn.innerHTML = (open ? 'Show less' : 'Show ' + (items.length - 4) + ' more') + '<i class="fa-solid fa-chevron-down"></i>';
+			btn.innerHTML = (open ? 'Show less' : 'Show ' + (items.length - 4) + ' more') + '<i class="fa-solid fa-chevron-down" aria-hidden="true"><svg class="ic" viewBox="0 0 512 512"><use href="#i-chevron-down"></use></svg></i>';
 			btn.classList.toggle('open', open);
 			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 		};
