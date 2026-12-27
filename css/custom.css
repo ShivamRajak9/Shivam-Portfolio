@@ -457,8 +457,8 @@ body.nav-scrolled .theme-toggle:hover { background: var(--accent-soft); }
   color: #fff;
 }
 /* Background of the hero and the call to action: a flat dark base with a
-   soft vignette, a canvas where extras.js draws the service diagram or the
-   coffee cups, and film grain on top */
+   soft vignette, canvases where extras.js draws the ripple dots and the
+   service diagram or the particle word, and film grain on top */
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -1000,6 +1000,17 @@ body.nav-scrolled .theme-toggle:hover { background: var(--accent-soft); }
 
 /* ---------- About ---------- */
 .about-desc p { margin-bottom: 1.2em; max-width: 900px; }
+/* Glowing points beside the introduction: extras.js puts the canvas where
+   the text leaves room and hides it where there is none */
+.colorlib-about { position: relative; }
+.about-cloud {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.about-cloud.is-visible { opacity: 1; }
 .about-desc .sub-heading {
   margin: 30px 0 12px;
   font-size: 14px;
@@ -1536,9 +1547,9 @@ a.contact-card:hover i { transform: scale(1.12) rotate(-6deg); }
 }
 .cta-inner p { max-width: 560px; margin: 0 auto 32px; color: #94a3b8; font-size: 17px; }
 .cta-section .hero-cta { justify-content: center; margin: 0; }
-/* Room under the buttons for the coffee cup, when the sides are too
-   narrow for two (extras.js adds cups-below) */
-.cta-section.cups-below { padding-bottom: 300px; }
+/* Room under the buttons for the word made of particles (extras.js adds
+   has-words) */
+.cta-section.has-words { padding-bottom: 290px; }
 
 /* ---------- Footer ---------- */
 .site-footer {
@@ -1721,7 +1732,7 @@ html[data-theme="dark"] .chips span.has-logo img { box-shadow: none; }
   .marquee-track { animation-duration: 32s; }
 
   .cta-section { padding: 70px 20px; }
-  .cta-section.cups-below { padding-bottom: 260px; }
+  .cta-section.has-words { padding-bottom: 200px; }
   .footer-inner { flex-direction: column; text-align: center; }
   .footer-copy { justify-content: center; text-align: center; }
   .site-footer { padding-bottom: 104px; }

@@ -2,7 +2,8 @@
 // top bar state, scroll progress, back-to-top, mobile contact bar, typing line,
 // count-up stats, heading and group reveals, the experience timeline line,
 // "Show more", the hero photo slideshow, the hero service diagram, the
-// coffee cups, card tilt, cursor ring and magnetic buttons.
+// call-to-action word and silk, the About point cloud, the ripple dots,
+// card tilt, cursor ring and magnetic buttons.
 (function () {
 	'use strict';
 
@@ -999,195 +1000,317 @@
 		start();
 	})();
 
-	// ---------- Call to action: ASCII coffee cups ----------
-	// Steaming cups made of text characters that turn to follow the mouse:
-	// one on each side of the text, marked "you" and "me", where there is
-	// room; otherwise one cup under the buttons (the cups-below class makes
-	// room for it). The animation runs only while the section is on screen;
-	// with reduced motion one still frame is drawn.
+	// ---------- Helpers for the canvases below ----------
+	// Mixes two #rrggbb colours: t = 0 gives a, t = 1 gives b
+	function mixHex(a, b, t) {
+		var p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16);
+		var ch = function (s) { return Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t); };
+		return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
+	}
+	// n colours running evenly through the given stops
+	function ramp(stops, n) {
+		var out = [];
+		for (var i = 0; i < n; i++) {
+			var f = i / (n - 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f));
+			out.push(mixHex(stops[k], stops[k + 1], f - k));
+		}
+		return out;
+	}
+	function makeBuckets(n) {
+		var b = [];
+		for (var i = 0; i < n; i++) { b.push([]); }
+		return b;
+	}
+	// Draws small squares grouped by colour; each bucket holds x, y, size triples
+	function drawBuckets(ctx, buckets, colors, alphas) {
+		for (var b = 0; b < buckets.length; b++) {
+			var list = buckets[b];
+			if (!list.length) { continue; }
+			ctx.fillStyle = colors[b];
+			ctx.globalAlpha = alphas ? alphas[b] : 1;
+			for (var q = 0; q < list.length; q += 3) {
+				var s = list[q + 2];
+				ctx.fillRect(list[q] - s / 2, list[q + 1] - s / 2, s, s);
+			}
+		}
+		ctx.globalAlpha = 1;
+	}
+	// Sizes a canvas to a box in CSS pixels, sharp on high-density screens
+	function fitCanvas(canvas, ctx, w, h) {
+		var dpr = Math.min(window.devicePixelRatio || 1, 2);
+		canvas.width = Math.round(w * dpr);
+		canvas.height = Math.round(h * dpr);
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	}
+	// An element's box relative to an ancestor, from layout offsets, so the
+	// reveal animations that slide elements in do not move it
+	function docPos(el) {
+		var x = 0, y = 0;
+		for (var e = el; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+		return [x, y];
+	}
+	function boxIn(el, root) {
+		var a = docPos(el), b = docPos(root), left = a[0] - b[0], top = a[1] - b[1];
+		return { left: left, top: top, right: left + el.offsetWidth, bottom: top + el.offsetHeight, width: el.offsetWidth, height: el.offsetHeight };
+	}
+
+	// ---------- Call to action: a word made of particles, fed by silk ----------
+	// Under the buttons about 2000 small dots form a word, "hello", then
+	// "let's build", then "together", in the colours of the heading; the
+	// mouse scatters them and they settle back. Two streams of fine silk
+	// threads, "you" from the left edge and "me" from the right, flow in
+	// and end at the word (beside the text where the sides have room, along
+	// the word's line where they do not; phones get no silk). Runs only
+	// while the section is on screen; with reduced motion the first word is
+	// drawn once, still.
 	(function () {
-		var section = document.querySelector('[data-cups]');
+		var section = document.querySelector('[data-particles]');
 		var host = section && section.querySelector('.hero-bg');
 		var inner = section && section.querySelector('.cta-inner');
-		if (!host || !inner || !document.createElement('canvas').getContext) { return; }
+		var btns = inner && inner.querySelector('.hero-cta');
+		if (!host || !btns || !document.createElement('canvas').getContext) { return; }
 
 		var canvas = document.createElement('canvas');
 		canvas.className = 'bg-canvas';
 		host.insertBefore(canvas, host.firstChild);
-		section.classList.add('has-cups');
+		section.classList.add('has-words');
 		var ctx = canvas.getContext('2d');
-		var RAMP = '.,-~:;=!*#$@';
+		var WORDS = ['hello', 'let\'s build', 'together'];
+		var FONT = '"Poppins", "Inter", Arial, sans-serif';
 		var MONO = 'ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace';
-		var COLORS = ['rgba(203,213,225,0.62)', 'rgba(212,163,115,0.82)', 'rgba(148,163,184,0.45)'];
-		var below = false, CH = 12, cw = 6.6, W = 0, H = 0;
-		var geoSide = null, geoSmall = null;
-		var rx = -0.5, ry = 0.6, tx = -0.5, ty = 0.6, auto = true, idle = 0;
-		var onScreen = !hasIO, raf = 0, last = 0, acc = 0;
+		// The heading's gradient, as a loop the colours drift along
+		var PAL = ramp(['#60a5fa', '#a78bfa', '#22d3ee', '#60a5fa'], 12);
+		var NT = 34, SEG = 46;
+		var W = 0, H = 0, wordY = 0, ys = 0, silk = false, labels = false, gap = 4, dot = 2.2;
+		var words = [], parts = [], sparks = [], wi = 0, nextAt = 0, curW = 0;
+		var mx = -1e4, my = -1e4, onScreen = !hasIO, raf = 0, last = 0;
+		var buckets = makeBuckets(PAL.length), pt = [0, 0];
+		for (var q = 0; q < 28; q++) {
+			sparks.push({ s: q % 2, i: Math.floor(Math.random() * NT), u: Math.random(), v: 0.12 + Math.random() * 0.1 });
+		}
 
-		// Points on the cup with their normals, 7 numbers each: x, y, z,
-		// nx, ny, nz and what it is (0 cup, 1 coffee). k spaces them out.
-		function buildGeo(k) {
-			var g = [], TAU = Math.PI * 2, y, a, p, R, j, f, q;
-			var r = function (h) { return 0.9 + 0.04 * (h + 1); };
-			var put = function (x, y2, z, nx, ny, nz, m) {
-				var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-				g.push(x, y2, z, nx / l, ny / l, nz / l, m);
-			};
-			for (y = -1; y <= 1.0001; y += 0.035 * k) {
-				for (a = 0; a < TAU; a += 0.028 * k) { R = r(y); put(R * Math.cos(a), y, R * Math.sin(a), Math.cos(a), -0.04, Math.sin(a), 0); }
+		function shuffle(a) {
+			for (var i = a.length - 1; i > 0; i--) {
+				var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+				a[i] = a[j];
+				a[j] = t;
 			}
-			for (y = 0.82; y <= 1.0001; y += 0.035 * k) {
-				for (a = 0; a < TAU; a += 0.03 * k) { R = r(y) - 0.07; put(R * Math.cos(a), y, R * Math.sin(a), -Math.cos(a), 0, -Math.sin(a), 0); }
-			}
-			for (j = 0; j < 3; j++) {
-				for (a = 0; a < TAU; a += 0.028 * k) { R = r(1) - 0.07 + j * 0.035; put(R * Math.cos(a), 1, R * Math.sin(a), 0, 1, 0, 0); }
-			}
-			for (p = 0; p <= r(0.82) - 0.07; p += 0.03 * k) {
-				for (a = 0; a < TAU; a += 0.035 * k / Math.max(p, 0.03)) { put(p * Math.cos(a), 0.82, p * Math.sin(a), 0, 1, 0, 1); }
-			}
-			for (p = 0; p <= r(-1); p += 0.03 * k) {
-				for (a = 0; a < TAU; a += 0.035 * k / Math.max(p, 0.03)) { put(p * Math.cos(a), -1, p * Math.sin(a), 0, -1, 0, 0); }
-			}
-			// The handle: half a ring on the side
-			for (f = -Math.PI / 2 - 0.2; f <= Math.PI / 2 + 0.2; f += 0.045 * k) {
-				for (q = 0; q < TAU; q += 0.2 * k) {
-					var ring = 0.45 + 0.11 * Math.cos(q);
-					var X = 0.96 + ring * Math.cos(f), Y = ring * Math.sin(f), Z = 0.11 * Math.sin(q);
-					if (Math.sqrt(X * X + Z * Z) < r(Y) + 0.01) { continue; }
-					put(X, Y, Z, Math.cos(q) * Math.cos(f), Math.cos(q) * Math.sin(f), Math.sin(q), 0);
+			return a;
+		}
+
+		// Where the dots of a word go: it is drawn off screen at font size fs,
+		// centred under the buttons, and read back every gap pixels
+		function sample(word, fs) {
+			var off = document.createElement('canvas'), o = off.getContext('2d');
+			o.font = '800 ' + fs + 'px ' + FONT;
+			var tw = Math.ceil(o.measureText(word).width);
+			off.width = tw + 12;
+			off.height = Math.ceil(fs * 1.35);
+			o.font = '800 ' + fs + 'px ' + FONT;
+			o.textAlign = 'center';
+			o.textBaseline = 'middle';
+			o.fillStyle = '#fff';
+			o.fillText(word, off.width / 2, off.height / 2);
+			var data = o.getImageData(0, 0, off.width, off.height).data, pts = [];
+			var x0 = W / 2 - off.width / 2, y0 = wordY - off.height / 2, j = gap * 0.5;
+			for (var y = 0; y < off.height; y += gap) {
+				for (var x = 0; x < off.width; x += gap) {
+					if (data[(y * off.width + x) * 4 + 3] > 130) {
+						pts.push([x0 + x + (Math.random() - 0.5) * j, y0 + y + (Math.random() - 0.5) * j]);
+					}
 				}
 			}
-			return new Float32Array(g);
+			return { pts: shuffle(pts), w: tw };
+		}
+
+		// Sends every dot to its place in the current word
+		function aim(kick) {
+			var s = words[wi], pts = s && s.pts;
+			if (!pts || !pts.length) { return; }
+			var left = W / 2 - s.w / 2;
+			for (var i = 0; i < parts.length; i++) {
+				var g = pts[i % pts.length], p = parts[i];
+				p.tx = g[0];
+				p.ty = g[1];
+				p.rel = (g[0] - left) / s.w;
+				if (kick) {
+					p.vx += (Math.random() - 0.5) * 7;
+					p.vy += (Math.random() - 0.5) * 7;
+				}
+			}
 		}
 
 		function size() {
-			// Cups go on the sides only when each side has room for a big one
-			below = (section.clientWidth - inner.offsetWidth) / 2 < 290;
-			section.classList.toggle('cups-below', below);
-			var s = section.getBoundingClientRect();
-			var dpr = Math.min(window.devicePixelRatio || 1, 2);
-			W = Math.round(s.width);
-			H = Math.round(s.height);
-			canvas.width = Math.round(W * dpr);
-			canvas.height = Math.round(H * dpr);
-			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			ctx.font = '11px ' + MONO;
-			cw = ctx.measureText('M').width || 6.6;
+			var n = boxIn(inner, section), b = boxIn(btns, section);
+			W = section.offsetWidth;
+			H = section.offsetHeight;
+			fitCanvas(canvas, ctx, W, H);
+			var top = b.bottom + 24, bottom = H - (W < 640 ? 22 : 34);
+			wordY = (top + bottom) / 2;
+			silk = W >= 640;
+			labels = n.left >= 200;
+			ys = labels ? n.top + n.height * 0.5 : wordY;
+			gap = W < 640 ? 3 : 4;
+			dot = W < 640 ? 1.8 : 2.2;
+			var maxW = Math.min(W - 40, 880), fs0 = Math.min(150, (bottom - top) * 0.8);
+			var probe = document.createElement('canvas').getContext('2d');
+			probe.font = '800 ' + fs0 + 'px ' + FONT;
+			words = WORDS.map(function (word) {
+				return sample(word, Math.floor(fs0 * Math.min(1, maxW / probe.measureText(word).width)));
+			});
+			var count = 0;
+			words.forEach(function (s) { count = Math.max(count, s.pts.length); });
+			count = Math.min(2600, count);
+			while (parts.length < count) {
+				parts.push({ x: W / 2 + (Math.random() - 0.5) * W * 0.8, y: wordY + (Math.random() - 0.5) * 200, vx: 0, vy: 0, tx: W / 2, ty: wordY, rel: 0.5 });
+			}
+			parts.length = count;
+			aim(false);
+			if (!curW || reduceMotion) { curW = words[wi].w; }
 		}
 
-		function render(time) {
+		// A point on silk thread i of side s (0 left, 1 right); u runs from
+		// 0 at the edge to 1 at the word. The mouse pushes threads aside.
+		function threadPt(s, i, u, sec) {
+			var sg = s ? 1 : -1, f = i / (NT - 1) - 0.5, a = 1 - u;
+			var x0 = s ? W + 20 : -20, x3 = W / 2 + sg * (curW / 2 + 18);
+			var x1 = x0 + (x3 - x0) * 0.45, x2 = x0 + (x3 - x0) * 0.78;
+			var x = a * a * a * x0 + 3 * a * a * u * x1 + 3 * a * u * u * x2 + u * u * u * x3;
+			var y = (a * a * a + 3 * a * a * u) * ys + (3 * a * u * u + u * u * u) * wordY;
+			y += f * (a * a * 70 + 3) + Math.sin(u * 7 - sec * 1.6 + i * 0.23 + s * 1.7) * a * 14;
+			var dx = x - mx, dy = y - my, d2 = dx * dx + dy * dy;
+			if (d2 < 8100) {
+				var d = Math.sqrt(d2) || 1, k = (90 - d) / 90;
+				x += dx / d * k * k * 30;
+				y += dy / d * k * k * 30;
+			}
+			pt[0] = x;
+			pt[1] = y;
+			return pt;
+		}
+
+		function move(dt) {
+			var f = Math.min(2.5, dt * 60), damp = Math.pow(0.88, f);
+			for (var i = 0; i < parts.length; i++) {
+				var p = parts[i];
+				p.vx += (p.tx - p.x) * 0.012 * f;
+				p.vy += (p.ty - p.y) * 0.012 * f;
+				var dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+				if (d2 < 4900) {
+					var d = Math.sqrt(d2) || 1, k = (70 - d) / 70 * 2.6 * f;
+					p.vx += dx / d * k;
+					p.vy += dy / d * k;
+				}
+				p.vx *= damp;
+				p.vy *= damp;
+				p.x += p.vx * f;
+				p.y += p.vy * f;
+			}
+			if (words[wi]) { curW += (words[wi].w - curW) * Math.min(1, dt * 3); }
+		}
+
+		function render(t, dt) {
+			var sec = t / 1000, i, k;
 			ctx.clearRect(0, 0, W, H);
-			var cols = Math.floor(W / cw), rows = Math.floor(H / CH), N = cols * rows;
-			if (N <= 0) { return; }
-			var zb = new Float32Array(N), chr = new Int8Array(N).fill(-1), mat = new Int8Array(N);
-			var s = section.getBoundingClientRect(), box = inner.getBoundingClientRect();
-			var cups = [];
-			if (below) {
-				var top = box.bottom - s.top;
-				var one = Math.min(210, (H - top) * 0.7);
-				cups.push({ x: W / 2, y: top + (H - top) / 2 - 0.035 * one, size: one, turn: 0 });
-			} else {
-				var side = (W - box.width) / 2, big = Math.min(H * 0.6, side * 0.8);
-				cups.push({ x: side / 2, y: H * 0.5 - 0.035 * big - 8, size: big, turn: Math.PI, label: 'you' });
-				cups.push({ x: W - side / 2, y: H * 0.5 - 0.035 * big - 8, size: big, turn: 0, label: 'me' });
-			}
-			var geo = below ? (geoSmall = geoSmall || buildGeo(1.6)) : (geoSide = geoSide || buildGeo(1.5));
-			var Lx = 0.3, Ly = 0.4, Lz = -0.86, Ll = Math.sqrt(Lx * Lx + Ly * Ly + Lz * Lz);
-			var sec = time / 1000;
-
-			cups.forEach(function (c) {
-				var K2 = 5, K1 = c.size * K2 / 3.2, ox = c.x, oy = c.y + 0.57 * K1 / K2;
-				var cA = Math.cos(rx), sA = Math.sin(rx), cB = Math.cos(ry + c.turn), sB = Math.sin(ry + c.turn);
-				var lowest = 0;
-				var plot = function (X, Y, Z, nx, ny, nz, m, fixed) {
-					var x1 = X * cB + Z * sB, z1 = -X * sB + Z * cB;
-					var y2 = Y * cA - z1 * sA, z2 = Y * sA + z1 * cA, ooz = 1 / (z2 + K2);
-					var col = Math.floor((ox + K1 * x1 * ooz) / cw), row = Math.floor((oy - K1 * y2 * ooz) / CH);
-					if (col < 0 || row < 0 || col >= cols || row >= rows) { return; }
-					if (m !== 2 && row > lowest) { lowest = row; }
-					var id = row * cols + col;
-					if (ooz <= zb[id]) { return; }
-					zb[id] = ooz;
-					var idx = fixed;
-					if (idx === undefined) {
-						var n1 = nx * cB + nz * sB, nz1 = -nx * sB + nz * cB;
-						var ny2 = ny * cA - nz1 * sA, nz2 = ny * sA + nz1 * cA;
-						var L = (n1 * Lx + ny2 * Ly + nz2 * Lz) / Ll;
-						idx = L > 0 ? Math.min(11, 1 + Math.floor(L * (m === 1 ? 0.55 : 1) * 11)) : 0;
-					}
-					chr[id] = idx;
-					mat[id] = m;
-				};
-				for (var i = 0; i < geo.length; i += 7) {
-					plot(geo[i], geo[i + 1], geo[i + 2], geo[i + 3], geo[i + 4], geo[i + 5], geo[i + 6]);
-				}
-				c.bottom = (lowest + 1) * CH;
-				// Steam: three wisps rising from the coffee
-				for (var w = 0; w < 3; w++) {
-					for (var k = 0; k < 16; k++) {
-						var ph = (sec * 0.35 + k / 16 + w * 0.33 + c.turn) % 1, Y = 1.08 + ph * 1.05;
-						plot(-0.28 + w * 0.28 + 0.07 * Math.sin(6 * Y + sec * 2 + w), Y, 0.07 * Math.cos(5 * Y + sec * 1.7 + w), 0, 0, 0, 2, ph < 0.5 ? 3 : 1);
+			if (silk) {
+				ctx.globalCompositeOperation = 'lighter';
+				ctx.lineWidth = 1;
+				for (var s = 0; s < 2; s++) {
+					var x0 = s ? W + 20 : -20, x3 = W / 2 + (s ? 1 : -1) * (curW / 2 + 18), c = s ? '167,139,250' : '96,165,250';
+					var grad = ctx.createLinearGradient(x0, ys, x3, wordY);
+					grad.addColorStop(0, 'rgba(' + c + ',0.17)');
+					grad.addColorStop(0.75, 'rgba(' + c + ',0.17)');
+					grad.addColorStop(1, 'rgba(' + c + ',0)');
+					ctx.strokeStyle = grad;
+					for (i = 0; i < NT; i++) {
+						ctx.beginPath();
+						for (k = 0; k <= SEG; k++) {
+							threadPt(s, i, k / SEG, sec);
+							if (k) { ctx.lineTo(pt[0], pt[1]); } else { ctx.moveTo(pt[0], pt[1]); }
+						}
+						ctx.stroke();
 					}
 				}
-			});
-
-			ctx.font = '11px ' + MONO;
-			ctx.textBaseline = 'top';
-			ctx.textAlign = 'left';
-			ctx.fillStyle = 'rgba(100,116,139,0.35)';
-			for (var id = 0; id < N; id++) {
-				if (chr[id] === 0 && mat[id] !== 2) { ctx.fillText('.', (id % cols) * cw, Math.floor(id / cols) * CH); }
-			}
-			for (var m = 0; m < 3; m++) {
-				ctx.fillStyle = COLORS[m];
-				for (id = 0; id < N; id++) {
-					if (chr[id] > 0 && mat[id] === m) { ctx.fillText(RAMP[chr[id]], (id % cols) * cw, Math.floor(id / cols) * CH); }
+				// Bright sparks ride the threads to the word
+				for (i = 0; i < sparks.length; i++) {
+					var sp = sparks[i];
+					sp.u += sp.v * dt;
+					if (sp.u > 1) {
+						sp.u -= 1;
+						sp.i = Math.floor(Math.random() * NT);
+					}
+					threadPt(sp.s, sp.i, sp.u, sec);
+					ctx.globalAlpha = Math.min(1, (1 - sp.u) * 4) * 0.9;
+					ctx.fillStyle = sp.s ? '#ddd6fe' : '#bfdbfe';
+					ctx.fillRect(pt[0] - 1.1, pt[1] - 1.1, 2.2, 2.2);
 				}
+				ctx.globalAlpha = 1;
+				ctx.globalCompositeOperation = 'source-over';
 			}
-			// "you" and "me" under the cups
-			ctx.font = '12px ' + MONO;
-			ctx.textAlign = 'center';
-			ctx.fillStyle = 'rgba(148,163,184,0.7)';
-			cups.forEach(function (c) {
-				if (c.label) { ctx.fillText(c.label, c.x, c.bottom + 12); }
-			});
+			for (k = 0; k < buckets.length; k++) { buckets[k].length = 0; }
+			var shift = sec * 0.06;
+			for (i = 0; i < parts.length; i++) {
+				var p = parts[i], ci = Math.floor(((p.rel * 0.6 + shift) % 1 + 1) % 1 * PAL.length);
+				buckets[Math.min(PAL.length - 1, ci)].push(p.x, p.y, dot);
+			}
+			drawBuckets(ctx, buckets, PAL);
+			if (labels) {
+				ctx.font = '12px ' + MONO;
+				ctx.textBaseline = 'middle';
+				ctx.fillStyle = 'rgba(148,163,184,0.7)';
+				ctx.textAlign = 'left';
+				ctx.fillText('you', 16, ys - 56);
+				ctx.textAlign = 'right';
+				ctx.fillText('me', W - 16, ys - 56);
+			}
 		}
 
 		function frame(t) {
 			raf = 0;
 			if (!onScreen) { last = 0; return; }
-			var dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
+			var dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60;
 			last = t;
-			acc += dt;
-			if (acc >= 1 / 30) {
-				if (auto) { ty += acc * 0.6; }
-				var ease = Math.min(1, acc * 5);
-				rx += (tx - rx) * ease;
-				ry += (ty - ry) * ease;
-				acc = 0;
-				render(t);
+			if (!nextAt) { nextAt = t + 4200; }
+			if (t >= nextAt) {
+				wi = (wi + 1) % words.length;
+				aim(true);
+				nextAt = t + 4200;
 			}
+			move(dt);
+			render(t, dt);
 			raf = requestAnimationFrame(frame);
 		}
 		function start() {
 			if (!raf && onScreen && !reduceMotion) { raf = requestAnimationFrame(frame); }
 		}
+		function settle() {
+			parts.forEach(function (p) { p.x = p.tx; p.y = p.ty; });
+		}
 
 		section.addEventListener('mousemove', function (e) {
 			var r = section.getBoundingClientRect();
-			ty = ((e.clientX - r.left) / r.width - 0.5) * 3.2;
-			tx = -0.5 + ((e.clientY - r.top) / r.height - 0.5) * 1.0;
-			auto = false;
-			clearTimeout(idle);
-			idle = setTimeout(function () { auto = true; }, 1600);
+			mx = e.clientX - r.left;
+			my = e.clientY - r.top;
+		});
+		section.addEventListener('mouseleave', function () {
+			mx = -1e4;
+			my = -1e4;
 		});
 
-		size();
-		render(0);
+		var resized = function () {
+			size();
+			if (reduceMotion) { settle(); }
+			render(performance.now(), 0);
+		};
+		resized();
 		if ('ResizeObserver' in window) {
-			new ResizeObserver(function () { size(); render(performance.now()); }).observe(section);
+			new ResizeObserver(resized).observe(section);
 		} else {
-			window.addEventListener('resize', function () { size(); render(performance.now()); });
+			window.addEventListener('resize', resized);
+		}
+		// The word is drawn in Poppins: read it again once the font is in
+		if (document.fonts && document.fonts.load) {
+			document.fonts.load('800 100px Poppins').then(resized, function () {});
 		}
 		if (hasIO) {
 			new IntersectionObserver(function (entries) {
@@ -1197,6 +1320,285 @@
 		}
 		start();
 	})();
+
+	// ---------- About: glowing points that change shape ----------
+	// Beside the introduction, where the text leaves room: 1400 points form
+	// a ball, then a ring, a DNA helix and a cube, turning on their own and
+	// with the mouse. Hidden where there is no room. Runs only while the
+	// section is on screen; with reduced motion the helix is drawn once,
+	// still.
+	(function () {
+		var section = document.querySelector('.colorlib-about');
+		var intro = section && section.querySelector('.about-desc');
+		var stats = section && section.querySelector('.stats-row');
+		if (!intro || !stats || !document.createElement('canvas').getContext) { return; }
+		var paras = intro.querySelectorAll('p');
+		var meta = intro.querySelector('.heading-meta') || intro;
+
+		var canvas = document.createElement('canvas');
+		canvas.className = 'about-cloud';
+		canvas.setAttribute('aria-hidden', 'true');
+		section.appendChild(canvas);
+		var ctx = canvas.getContext('2d');
+		var N = 1400, TAU = Math.PI * 2;
+		var DARK = ramp(['#4f46e5', '#e0e7ff'], 6), LIGHT = ramp(['#c7d2fe', '#4338ca'], 6);
+		var A_DARK = [0.35, 0.47, 0.59, 0.71, 0.83, 0.95], A_LIGHT = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+		var buckets = makeBuckets(6), edges = [];
+		var box = 0, scale = 0, fits = false;
+		var cur = [], from = [], to = [], shape = 0, morphAt = -1e9, nextAt = 0;
+		var rx = -0.35, ry = 0.5, tx = -0.35, ty = 0.5, auto = true, idle = 0;
+		var onScreen = !hasIO, raf = 0, last = 0;
+
+		for (var c0 = 0; c0 < 8; c0++) {
+			[1, 2, 4].forEach(function (b) {
+				if (!(c0 & b)) { edges.push([c0, c0 | b]); }
+			});
+		}
+		function corner(c) {
+			return [(c & 1 ? 0.62 : -0.62), (c & 2 ? 0.62 : -0.62), (c & 4 ? 0.62 : -0.62)];
+		}
+		// Point i of each shape, all about two units across
+		var SHAPES = [
+			function (i) {
+				var y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+				return [Math.cos(a) * r * 0.95, y * 0.95, Math.sin(a) * r * 0.95];
+			},
+			function (i) {
+				var u = TAU * i / N, v = TAU * ((i * 0.618034) % 1), r = 0.72 + 0.3 * Math.cos(v);
+				return [r * Math.cos(u), 0.3 * Math.sin(v), r * Math.sin(u)];
+			},
+			function (i) {
+				var ns = Math.floor(N * 0.7);
+				if (i < ns) {
+					var q = i / ns, a = q * 2 * TAU + (i % 2) * Math.PI;
+					return [0.42 * Math.cos(a), -1 + 2 * q, 0.42 * Math.sin(a)];
+				}
+				var y = -0.93 + ((i - ns) % 14) * 0.143, a2 = (y + 1) * Math.PI * 2, f = ((i * 0.618034) % 1) * 2 - 1;
+				return [0.42 * f * Math.cos(a2), y, 0.42 * f * Math.sin(a2)];
+			},
+			function (i) {
+				var e = edges[i % 12], q = (i * 0.618034) % 1, A = corner(e[0]), B = corner(e[1]);
+				return [A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q, A[2] + (B[2] - A[2]) * q];
+			}
+		];
+		for (var i0 = 0; i0 < N; i0++) {
+			var p0 = SHAPES[reduceMotion ? 2 : 0](i0);
+			cur.push(p0.slice());
+			from.push(p0.slice());
+			to.push(p0.slice());
+		}
+
+		// The room right of the introduction's paragraphs, above the stats
+		function layout() {
+			var right = 0;
+			for (var k = 0; k < paras.length; k++) { right = Math.max(right, boxIn(paras[k], section).right); }
+			var top = boxIn(meta, section).top, bottom = boxIn(stats, section).top - 18;
+			var left = right + 28, edge = section.offsetWidth - 24;
+			box = Math.floor(Math.min(edge - left, bottom - top, 380));
+			fits = box >= 210;
+			canvas.style.display = fits ? '' : 'none';
+			if (!fits) { return; }
+			canvas.style.left = Math.round((left + edge) / 2 - box / 2) + 'px';
+			canvas.style.top = Math.round((top + bottom) / 2 - box / 2) + 'px';
+			canvas.style.width = box + 'px';
+			canvas.style.height = box + 'px';
+			fitCanvas(canvas, ctx, box, box);
+			scale = box * 0.34;
+		}
+
+		function render(t) {
+			if (!fits) { return; }
+			var dark = isDark();
+			var e = Math.min(1, (t - morphAt) / 1300);
+			e = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
+			var cA = Math.cos(rx), sA = Math.sin(rx), cB = Math.cos(ry), sB = Math.sin(ry), c = box / 2, ps = box / 340;
+			for (var k = 0; k < 6; k++) { buckets[k].length = 0; }
+			for (var i = 0; i < N; i++) {
+				var f = from[i], g = to[i], p = cur[i];
+				p[0] = f[0] + (g[0] - f[0]) * e;
+				p[1] = f[1] + (g[1] - f[1]) * e;
+				p[2] = f[2] + (g[2] - f[2]) * e;
+				var x1 = p[0] * cB + p[2] * sB, z1 = -p[0] * sB + p[2] * cB;
+				var y2 = p[1] * cA - z1 * sA, z2 = p[1] * sA + z1 * cA, kk = 3 / (z2 + 3.2);
+				var d = Math.max(0, Math.min(5, Math.floor((1 - z2) * 2.6)));
+				buckets[d].push(c + x1 * scale * kk, c - y2 * scale * kk, (1 + kk) * ps);
+			}
+			ctx.clearRect(0, 0, box, box);
+			ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+			drawBuckets(ctx, buckets, dark ? DARK : LIGHT, dark ? A_DARK : A_LIGHT);
+			ctx.globalCompositeOperation = 'source-over';
+		}
+
+		function frame(t) {
+			raf = 0;
+			if (!onScreen || !fits) { last = 0; return; }
+			var dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+			last = t;
+			if (t >= nextAt) {
+				if (nextAt) {
+					shape = (shape + 1) % SHAPES.length;
+					for (var i = 0; i < N; i++) {
+						from[i] = cur[i].slice();
+						to[i] = SHAPES[shape](i);
+					}
+					morphAt = t;
+				}
+				nextAt = t + 4000;
+			}
+			if (auto) { ty += dt * 0.5; }
+			var ease = Math.min(1, dt * 4);
+			rx += (tx - rx) * ease;
+			ry += (ty - ry) * ease;
+			render(t);
+			raf = requestAnimationFrame(frame);
+		}
+		function start() {
+			if (!raf && onScreen && fits && !reduceMotion) { raf = requestAnimationFrame(frame); }
+		}
+
+		section.addEventListener('mousemove', function (e) {
+			var r = section.getBoundingClientRect();
+			var want = ((e.clientX - r.left) / r.width - 0.5) * 3;
+			// Turn the short way from wherever the spin has got to
+			ty = want + Math.round((ry - want) / TAU) * TAU;
+			tx = -0.35 + ((e.clientY - r.top) / r.height - 0.5) * 0.8;
+			auto = false;
+			clearTimeout(idle);
+			idle = setTimeout(function () { auto = true; }, 1600);
+		});
+
+		var relayout = function () {
+			layout();
+			render(performance.now());
+			start();
+		};
+		relayout();
+		if ('ResizeObserver' in window) {
+			new ResizeObserver(relayout).observe(section);
+		} else {
+			window.addEventListener('resize', relayout);
+		}
+		window.addEventListener('load', relayout);
+		if (document.fonts && document.fonts.ready) { document.fonts.ready.then(relayout); }
+		// Colours follow the theme switch, also when nothing is moving
+		if ('MutationObserver' in window) {
+			new MutationObserver(function () { render(performance.now()); }).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+		}
+		if (hasIO) {
+			new IntersectionObserver(function (entries) {
+				onScreen = entries[0].isIntersecting;
+				if (onScreen) { canvas.classList.add('is-visible'); }
+				start();
+			}).observe(section);
+		} else {
+			canvas.classList.add('is-visible');
+		}
+	})();
+
+	// ---------- Ripple dots behind the hero and the call to action ----------
+	// A faint grid of dots. Moving the mouse over the section sends rings
+	// through it like ripples on water, a tap does too, and now and then a
+	// drop falls on its own. The grid sits under the section's other canvas.
+	// Runs only while the section is on screen; with reduced motion the grid
+	// is drawn once, still.
+	function rippleDots(section) {
+		var host = section && section.querySelector('.hero-bg');
+		if (!host || !document.createElement('canvas').getContext) { return; }
+		var canvas = document.createElement('canvas');
+		canvas.className = 'bg-canvas';
+		host.insertBefore(canvas, host.firstChild);
+		var ctx = canvas.getContext('2d');
+		var COLS = ramp(['#3b4a63', '#c4b5fd'], 6), ALPHA = [0.55, 0.66, 0.76, 0.85, 0.93, 1];
+		var buckets = makeBuckets(6);
+		var W = 0, H = 0, gap = 16, cols = 0, rows = 0, ox = 0, oy = 0;
+		var rings = [], lastX = -1e4, lastY = -1e4, lastMove = -1e4, nextDrop = 0;
+		var onScreen = !hasIO, raf = 0;
+
+		function size() {
+			W = section.offsetWidth;
+			H = section.offsetHeight;
+			fitCanvas(canvas, ctx, W, H);
+			gap = W < 640 ? 14 : 16;
+			cols = Math.floor(W / gap) + 1;
+			rows = Math.floor(H / gap) + 1;
+			ox = (W - (cols - 1) * gap) / 2;
+			oy = (H - (rows - 1) * gap) / 2;
+		}
+		function ring(x, y, t, a) {
+			rings.push({ x: x, y: y, t: t, a: a });
+			if (rings.length > 24) { rings.shift(); }
+		}
+		function render(t) {
+			ctx.clearRect(0, 0, W, H);
+			rings = rings.filter(function (g) { return t - g.t < 3600; });
+			for (var b = 0; b < 6; b++) { buckets[b].length = 0; }
+			for (var j = 0; j < rows; j++) {
+				for (var i = 0; i < cols; i++) {
+					var x = ox + i * gap, y = oy + j * gap, dx = 0, dy = 0, lift = 0;
+					for (var k = 0; k < rings.length; k++) {
+						var g = rings[k], age = (t - g.t) / 1000, ux = x - g.x, uy = y - g.y;
+						var dist = Math.sqrt(ux * ux + uy * uy) || 1, s = dist - age * 120;
+						if (s > 70 || s < -100) { continue; }
+						var wave = Math.exp(-s * s / 1100 - age * 0.9) * g.a * Math.cos(s * 0.2);
+						lift += Math.abs(wave);
+						dx += ux / dist * wave * 7;
+						dy += uy / dist * wave * 7;
+					}
+					var lv = Math.min(1, lift * 1.5);
+					buckets[Math.min(5, Math.floor(lv * 5.99))].push(x + dx, y + dy, 1.5 + lv * 2);
+				}
+			}
+			drawBuckets(ctx, buckets, COLS, ALPHA);
+		}
+		function frame(t) {
+			raf = 0;
+			if (!onScreen) { return; }
+			if (t >= nextDrop) {
+				if (t - lastMove > 1500) { ring(W * (0.06 + Math.random() * 0.88), H * (0.1 + Math.random() * 0.82), t, 1.1); }
+				nextDrop = t + 900 + Math.random() * 700;
+			}
+			render(t);
+			raf = requestAnimationFrame(frame);
+		}
+		function start() {
+			if (!raf && onScreen && !reduceMotion) { raf = requestAnimationFrame(frame); }
+		}
+
+		section.addEventListener('mousemove', function (e) {
+			var r = section.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+			lastMove = performance.now();
+			if (Math.abs(x - lastX) + Math.abs(y - lastY) > 24) {
+				ring(x, y, lastMove, 0.9);
+				lastX = x;
+				lastY = y;
+			}
+		});
+		section.addEventListener('pointerdown', function (e) {
+			if (e.pointerType === 'mouse') { return; }
+			var r = section.getBoundingClientRect();
+			ring(e.clientX - r.left, e.clientY - r.top, performance.now(), 1);
+		});
+
+		var resized = function () {
+			size();
+			render(performance.now());
+		};
+		resized();
+		if ('ResizeObserver' in window) {
+			new ResizeObserver(resized).observe(section);
+		} else {
+			window.addEventListener('resize', resized);
+		}
+		if (hasIO) {
+			new IntersectionObserver(function (entries) {
+				onScreen = entries[0].isIntersecting;
+				start();
+			}).observe(section);
+		}
+		start();
+	}
+	rippleDots(document.querySelector('[data-diagram]'));
+	rippleDots(document.querySelector('[data-particles]'));
 
 	if (!canHover || reduceMotion) { return; }
 
